@@ -9,6 +9,7 @@ from database.database import get_session
 from models import EventMember, ItineraryItem
 from schemas.itineraries import ItineraryCreate, ItineraryRead, ItineraryUpdate, ItineraryUpdateOrder
 from core.security import get_current_user
+from services.notifications import notify_event_members
 from fastapi import Depends
 import uuid
 
@@ -26,6 +27,13 @@ def broadcast_change(background_tasks: BackgroundTasks, event_id: uuid.UUID, act
         manager.broadcast,
         event_id,
         {"type": f"itinerary.{action}", "items": [item.model_dump(mode="json") for item in items]},
+    )
+
+# push notification for members who don't have the event open. reordering doesn't send
+# one: dragging a few items around would flood everyone
+def notify_change(background_tasks: BackgroundTasks, item: ItineraryRead, actor_id: str, text: str):
+    background_tasks.add_task(
+        notify_event_members, item.event_id, actor_id, "itinerary_change", text, item.id
     )
 
 # get itineraries for the event (for organizer or guest)
@@ -64,8 +72,10 @@ async def create_itinerary(
         raise HTTPException(status_code=500, detail="Failed to create itinerary")
     
     await session.refresh(itinerary)
-    broadcast_change(background_tasks, event_id, "created", [ItineraryRead.model_validate(itinerary)])
-    return itinerary
+    result = ItineraryRead.model_validate(itinerary)
+    broadcast_change(background_tasks, event_id, "created", [result])
+    notify_change(background_tasks, result, result.created_by, f"added {result.title} to the itinerary")
+    return result
 
 # bulk reorder (can be updated by organizer and guest)
 # accepts ordered list of IDs
@@ -122,8 +132,10 @@ async def update_itinerary(
     session.add(itinerary)
     await session.commit()
     await session.refresh(itinerary)
-    broadcast_change(background_tasks, event_id, "updated", [ItineraryRead.model_validate(itinerary)])
-    return itinerary
+    result = ItineraryRead.model_validate(itinerary)
+    broadcast_change(background_tasks, event_id, "updated", [result])
+    notify_change(background_tasks, result, result.last_updated_by, f"updated {result.title} in the itinerary")
+    return result
 
 
 # delete (can be deleted by organizer)
@@ -139,7 +151,9 @@ async def delete_itinerary(
     if itinerary is None or itinerary.event_id != event_id:
         raise HTTPException(status_code=404, detail="Itinerary not found")
     result = ItineraryRead.model_validate(itinerary)
+    deleted_by = member.user_id # read before commit, which expires member
     await session.delete(itinerary)
     await session.commit()
     broadcast_change(background_tasks, event_id, "deleted", [result])
+    notify_change(background_tasks, result, deleted_by, f"removed {result.title} from the itinerary")
     return result

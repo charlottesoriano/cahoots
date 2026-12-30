@@ -12,6 +12,7 @@ from core.security import get_current_user
 from database.database import get_session
 from models import EventMember, Poll, PollOption, PollStatus, PollVote
 from schemas.polls import PollCreate, PollRead, VoteCreate
+from services.notifications import notify_event_members
 from services.polls import build_options, is_open, poll_results
 
 router = APIRouter(
@@ -77,7 +78,11 @@ async def create_poll(
         options=build_options(payload.options),
     )
     session.add(poll)
-    return await save_and_broadcast(session, background_tasks, event_id, poll.id, "created")
+    result = await save_and_broadcast(session, background_tasks, event_id, poll.id, "created")
+    background_tasks.add_task(
+        notify_event_members, event_id, result.created_by, "new_poll", f"started a poll: {result.question}", result.id
+    )
+    return result
 
 
 # list polls with their results, newest first (organizer or guest)

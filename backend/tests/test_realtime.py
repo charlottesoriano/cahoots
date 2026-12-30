@@ -19,7 +19,7 @@ from database.database import get_session
 from main import app
 from models.events import EventMember, EventRole
 from models.users import User
-from routers import websockets
+from routers import itinerary, websockets
 
 EVENT = uuid.uuid4()
 OTHER_EVENT = uuid.uuid4()
@@ -79,6 +79,10 @@ def client(monkeypatch):
         return user.id != "outsider"
 
     monkeypatch.setattr(FakeSession, "items", {})
+    async def no_push(*args):
+        pass
+
+    monkeypatch.setattr(itinerary, "notify_event_members", no_push)
     monkeypatch.setattr(websockets, "AsyncSession", FakeSession)
     monkeypatch.setattr(websockets, "verify_token", verify_token)
     monkeypatch.setattr(websockets, "is_member", is_member)
