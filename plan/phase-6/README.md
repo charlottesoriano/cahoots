@@ -4,11 +4,13 @@ Goal: shared-expense tracking with "who owes who" settlement. Self-contained; go
 
 ## Checklist
 
-- [ ] `POST /events/{event_id}/expenses` — add expense (amount, payer, split type)
-- [ ] `expense_shares` table — auto-calculated from split type (equal/custom)
-- [ ] `GET /events/{event_id}/expenses` — list expenses
-- [ ] `GET /events/{event_id}/settlement` — debt-simplification calculation ("who owes who")
-- [ ] Unit test the settlement algorithm separately (pure function — good portfolio artifact)
+- [x] `POST /expenses/{event_id}/create` — add expense (amount, payer, split type)
+- [x] `expense_shares` table — auto-calculated from split type (equal/custom)
+- [x] `GET /expenses/{event_id}` — list expenses
+- [x] `GET /expenses/{event_id}/settlement` — debt-simplification calculation ("who owes who")
+- [x] Unit test the settlement algorithm separately (pure function — good portfolio artifact)
+
+Details and decisions: [`expenses-and-settlement.md`](./expenses-and-settlement.md)
 
 ## Tables involved
 
