@@ -5,9 +5,9 @@ Goal: live updates to connected clients. Layered on once there's something worth
 ## Checklist
 
 - [x] Set up WebSocket endpoint (`/ws/events/{event_id}`) OR wire up a Supabase Realtime channel per event — see [`websocket-endpoint.md`](./websocket-endpoint.md)
-- [ ] Broadcast itinerary changes to connected clients
-- [ ] Broadcast presence (who's currently viewing) — in-memory or Redis-backed connection registry
-- [ ] Test with two clients connected simultaneously
+- [x] Broadcast itinerary changes to connected clients — see [`broadcasting.md`](./broadcasting.md)
+- [x] Broadcast presence (who's currently viewing) — in-memory connection registry (single worker)
+- [x] Test with two clients connected simultaneously — `backend/tests/test_realtime.py`
 
 ## Notes
 

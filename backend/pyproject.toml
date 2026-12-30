@@ -28,6 +28,10 @@ package = false
 [tool.pyright]
 extraPaths = ["./backend"]
 
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",

@@ -7,8 +7,8 @@ members of the event can stay connected to.
 project; keeps auth in FastAPI/Clerk; Redis already available for later). No new
 dependency — `uvicorn[standard]` already ships the `websockets` library.
 
-> Steps 5–6 (connection manager) aren't built yet — they're picked up in item 2
-> (broadcasting), since the manager only matters once something broadcasts.
+> Steps 5–6 are the original sketch of the connection manager. It is now built and
+> differs slightly — see [`broadcasting.md`](./broadcasting.md). The echo in step 4 is gone.
 
 ---
 
@@ -200,8 +200,8 @@ async def websocket_endpoint(websocket: WebSocket, event_id: uuid.UUID):
 4. Click **Connect**, then **Send** within 5 seconds. **Connect only opens the
    socket — it does not send the message.**
 5. Read the result in the **Response** pane:
-   - Still **Connected** after sending auth → success. Send `hello` → expect
-     `Message received: hello`.
+   - Still **Connected** after sending auth → success. You receive a `presence`
+     message listing who is viewing.
    - **Disconnected** → expand the row (⌄) to see the close code and reason.
 6. **Disconnect** → **Connect** → **Send** again for each case below.
 
@@ -218,7 +218,7 @@ async def websocket_endpoint(websocket: WebSocket, event_id: uuid.UUID):
 | `{"type": "nope"}`                     | `1008 Expected auth message`                         |
 | `{"type": "auth", "token": "garbage"}` | `1008 Invalid token`                                 |
 | valid token + `[no member]` event UUID | `1008 Not authorized`                                |
-| valid token + member event UUID        | stays connected; `hello` → `Message received: hello` |
+| valid token + member event UUID        | stays connected; receives a `presence` message       |
 
 ### Seed data (Supabase SQL Editor)
 
