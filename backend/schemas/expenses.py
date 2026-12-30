@@ -72,6 +72,7 @@ class ExpenseRead(BaseModel):
     id: uuid.UUID
     event_id: uuid.UUID
     paid_by: str
+    created_by: str
     amount: Decimal
     currency: str
     description: str

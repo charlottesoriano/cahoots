@@ -29,6 +29,9 @@ class Expense(SQLModel, table=True):
     # uuid, FK → users.id — who fronted the money
     paid_by: str = Field(foreign_key="users.id", index=True)
 
+    # text, FK → users.id — who entered the expense (not always who paid)
+    created_by: str = Field(foreign_key="users.id", index=True)
+
     # numeric(10,2)
     amount: Decimal = Field(sa_column=Column(Numeric(10, 2), nullable=False))
 
@@ -48,7 +51,15 @@ class Expense(SQLModel, table=True):
 
     # --- connections ---
     event: "Event" = Relationship(back_populates="expenses")
-    payer: "User" = Relationship(back_populates="expenses_paid")
+    # two columns point at users, so each relationship says which one it uses
+    payer: "User" = Relationship(
+        back_populates="expenses_paid",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.paid_by]"},
+    )
+    creator: "User" = Relationship(
+        back_populates="expenses_created",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.created_by]"},
+    )
     shares: list["ExpenseShare"] = Relationship(
         back_populates="expense", cascade_delete=True
     )

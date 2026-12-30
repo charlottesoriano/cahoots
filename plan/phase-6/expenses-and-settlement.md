@@ -2,8 +2,9 @@
 
 ## Routes
 
-Any member can add and view expenses. Only the person who paid (`paid_by`) or the
-organizer can edit or delete one, since that changes what everyone owes.
+Any member can add and view expenses. Only the person who added it
+(`created_by`), the person who paid (`paid_by`) or an organizer can edit or delete one,
+since that changes what everyone owes.
 
 | Route                                      | What it does                            |
 | ------------------------------------------ | --------------------------------------- |
@@ -39,6 +40,16 @@ Custom split. `shares` must add up to `amount` exactly:
 
 The payer and everyone sharing the cost must be members of the event, or the request
 gets a `422`. The payer doesn't have to be one of the people sharing.
+
+## `paid_by` and `created_by`
+
+- **`created_by`** is who entered the expense. It is always the logged-in user, can't be
+  sent by the client, and never changes.
+- **`paid_by`** is who fronted the money. It defaults to the logged-in user, but can be any
+  member ("Paid by" in the UI), and can be edited later. Settlement only uses this one.
+
+Expenses saved before `created_by` existed got a copy of `paid_by`, because the real
+creator wasn't recorded.
 
 ## Editing an expense
 
@@ -81,9 +92,8 @@ greedy version is what's normally used.
 
 - Recording that someone has paid ("settle up" is a stretch goal), so balances only
   change when expenses do
-- Recording who added an expense. If you add one for someone else (`paid_by`), only they
-  or the organizer can change it afterwards
 
 ## Tests
 
-`backend/tests/test_settlement.py` and `test_expense_update.py`: run `uv run pytest` in `backend/`.
+`backend/tests/test_settlement.py`, `test_expense_update.py` and
+`test_expense_permissions.py`: run `uv run pytest` in `backend/`.

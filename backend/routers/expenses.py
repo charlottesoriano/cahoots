@@ -57,8 +57,8 @@ async def build_shares(
     return [ExpenseShare(user_id=user_id, amount_owed=amount) for user_id, amount in shares.items()]
 
 
-# load an expense that is about to be changed. only the person who paid or an
-# organizer may do that, since it changes what everyone owes
+# load an expense that is about to be changed. only the person who added
+# it, the person who paid or an organizer may do that, since it changes what everyone owes
 async def get_editable_expense(
     event_id: uuid.UUID,
     expense_id: uuid.UUID,
@@ -72,8 +72,8 @@ async def get_editable_expense(
     )).first()
     if expense is None:
         raise HTTPException(status_code=404, detail="Expense not found")
-    if member.role != EventRole.organizer and expense.paid_by != member.user_id:
-        raise HTTPException(status_code=403, detail="Only the person who paid or an organizer can change this expense")
+    if member.role != EventRole.organizer and member.user_id not in (expense.created_by, expense.paid_by):
+        raise HTTPException(status_code=403, detail="Only the person who added it, the person who paid or an organizer can change this expense")
     return expense
 
 
@@ -93,6 +93,7 @@ async def create_expense(
         **payload.model_dump(exclude={"paid_by", "participants", "shares"}),
         event_id=event_id,
         paid_by=paid_by,
+        created_by=member.user_id, # always the logged-in user, never taken from the request
         shares=shares,
     )
     expense_id = expense.id
@@ -122,7 +123,7 @@ async def get_expenses(
     return expenses.all()
 
 
-# edit an expense (the person who paid, or an organizer)
+# edit an expense (whoever added it, whoever paid, or an organizer)
 @router.patch("/{event_id}/{expense_id}", response_model=ExpenseRead)
 async def update_expense(
     event_id: uuid.UUID,
@@ -155,7 +156,7 @@ async def update_expense(
     return result
 
 
-# delete an expense and its shares (the person who paid, or an organizer)
+# delete an expense and its shares (whoever added it, whoever paid, or an organizer)
 @router.delete("/{event_id}/{expense_id}", response_model=ExpenseRead)
 async def delete_expense(
     event_id: uuid.UUID,
