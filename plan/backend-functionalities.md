@@ -69,6 +69,7 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 - [x] `POST /expenses/{event_id}/create` — add expense (amount, payer, split type)
 - [x] `expense_shares` table — auto-calculated based on split type (equal/custom)
 - [x] `GET /expenses/{event_id}` — list expenses
+- [x] `PATCH` / `DELETE /expenses/{event_id}/{expense_id}` — edit or delete (payer or organizer)
 - [x] `GET /expenses/{event_id}/settlement` — debt-simplification calculation ("who owes who")
 - [x] Unit test the settlement algorithm separately (good portfolio artifact — pure function, easy to test)
 
