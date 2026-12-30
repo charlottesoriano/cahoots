@@ -77,10 +77,11 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 
 ## Phase 7 — Polls
 
-- [ ] `POST /events/{event_id}/polls` — create poll + options
-- [ ] `POST /polls/{poll_id}/vote` — cast/change vote
-- [ ] `GET /polls/{poll_id}` — poll results (live via WebSocket broadcast on vote)
-- [ ] `POST /polls/{poll_id}/close` — close poll (organizer only), optionally auto-apply winning option to event
+- [x] `POST /polls/{event_id}/create` — create poll + options
+- [x] `POST /polls/{event_id}/{poll_id}/vote` — cast/change vote
+- [x] `GET /polls/{event_id}/{poll_id}` — poll results (live via WebSocket broadcast on vote); `GET /polls/{event_id}` lists them
+- [x] `POST /polls/{event_id}/{poll_id}/close` — close poll (organizer only)
+- [ ] (Optional) Auto-apply the winning option to the event — needs new `poll_options` columns
 
 
 

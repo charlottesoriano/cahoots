@@ -25,6 +25,9 @@ sends after the auth message is ignored.
 | `expense.created`     | `expense`   | an expense was added (Phase 6)                    |
 | `expense.updated`     | `expense`   | an expense was edited                             |
 | `expense.deleted`     | `expense`   | an expense was removed                            |
+| `poll.created`        | `poll`      | a poll was created (Phase 7)                      |
+| `poll.voted`          | `poll`      | someone voted or changed their vote               |
+| `poll.closed`         | `poll`      | an organizer closed a poll                        |
 
 - `items` is always a list of `ItineraryRead`, even for one item. `reordered` only
   has the items that were in the request, not the whole itinerary.
