@@ -156,7 +156,8 @@ Check off each table as you create it (build order matches the backend phases).
 | ----------- | ---------------------- | --------------------- |
 | id          | uuid, PK               |                       |
 | event_id    | uuid, FK → events.id   |                       |
-| paid_by     | uuid, FK → users.id    | who fronted the money |
+| paid_by     | text, FK → users.id    | who fronted the money |
+| created_by  | text, FK → users.id    | who entered it        |
 | amount      | numeric(10,2)          |                       |
 | currency    | text                   | default 'USD'         |
 | description | text                   |                       |

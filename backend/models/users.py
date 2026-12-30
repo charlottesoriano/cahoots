@@ -57,7 +57,15 @@ class User(SQLModel, table=True):
     # Comments the user left on itinerary items (itinerary_comments.user_id)
     itinerary_comments: list["ItineraryComment"] = Relationship(back_populates="user")
     # Expenses the user fronted (expenses.paid_by)
-    expenses_paid: list["Expense"] = Relationship(back_populates="payer")
+    expenses_paid: list["Expense"] = Relationship(
+        back_populates="payer",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.paid_by]"},
+    )
+    # Expenses the user entered (expenses.created_by)
+    expenses_created: list["Expense"] = Relationship(
+        back_populates="creator",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.created_by]"},
+    )
     # Shares the user owes (expense_shares.user_id)
     expense_shares: list["ExpenseShare"] = Relationship(back_populates="user")
     # Polls the user created (polls.created_by)

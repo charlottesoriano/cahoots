@@ -2,16 +2,20 @@
 
 ## Routes
 
-Open to any member of the event, organizer or guest.
+Any member can add and view expenses. Only the person who added it
+(`created_by`), the person who paid (`paid_by`) or an organizer can edit or delete one,
+since that changes what everyone owes.
 
-| Route                                 | What it does                          |
-| ------------------------------------- | ------------------------------------- |
-| `POST /expenses/{event_id}/create`    | add an expense and its shares         |
-| `GET /expenses/{event_id}`            | list expenses with shares, newest first |
-| `GET /expenses/{event_id}/settlement` | balances and who should pay who       |
+| Route                                      | What it does                            |
+| ------------------------------------------ | --------------------------------------- |
+| `POST /expenses/{event_id}/create`         | add an expense and its shares           |
+| `GET /expenses/{event_id}`                 | list expenses with shares, newest first |
+| `PATCH /expenses/{event_id}/{expense_id}`  | edit an expense                         |
+| `DELETE /expenses/{event_id}/{expense_id}` | delete an expense and its shares        |
+| `GET /expenses/{event_id}/settlement`      | balances and who should pay who         |
 
-Adding an expense also sends `{"type": "expense.created", "expense": {...}}` to everyone
-viewing the event (see [`../phase-5/broadcasting.md`](../phase-5/broadcasting.md)).
+Each change also sends `{"type": "expense.created", "expense": {...}}` (or `.updated`,
+`.deleted`) to everyone viewing the event (see [`../phase-5/broadcasting.md`](../phase-5/broadcasting.md)).
 
 ## Adding an expense
 
@@ -36,6 +40,30 @@ Custom split. `shares` must add up to `amount` exactly:
 
 The payer and everyone sharing the cost must be members of the event, or the request
 gets a `422`. The payer doesn't have to be one of the people sharing.
+
+## `paid_by` and `created_by`
+
+- **`created_by`** is who entered the expense. It is always the logged-in user, can't be
+  sent by the client, and never changes.
+- **`paid_by`** is who fronted the money. It defaults to the logged-in user, but can be any
+  member ("Paid by" in the UI), and can be edited later. Settlement only uses this one.
+
+Expenses saved before `created_by` existed got a copy of `paid_by`, because the real
+creator wasn't recorded.
+
+## Editing an expense
+
+Send only what changes; anything left out (or `null`) stays the same.
+
+- **Equal split:** a new `amount` is split again between the same people. Send
+  `participants` to change who shares it.
+- **Custom split:** a new `amount` needs new `shares` too, or they no longer add up (`422`).
+- **Switching to custom** needs `shares`. **Switching to equal** keeps the same people.
+
+The edit is combined with the saved expense and checked by `ExpenseCreate`, so the rules
+for new and edited expenses can't drift apart (`services/expenses.py`). The expense row is
+locked while it's being edited (`SELECT ... FOR UPDATE`): otherwise two edits at once could
+each add their own shares.
 
 ## How settlement works (`services/settlement.py`)
 
@@ -62,10 +90,10 @@ greedy version is what's normally used.
 
 ## Not built (not in the plan yet)
 
-- Editing or deleting an expense, so a typo can't be corrected through the API
 - Recording that someone has paid ("settle up" is a stretch goal), so balances only
-  change when expenses are added
+  change when expenses do
 
 ## Tests
 
-`backend/tests/test_settlement.py`: run `uv run pytest` in `backend/`.
+`backend/tests/test_settlement.py`, `test_expense_update.py` and
+`test_expense_permissions.py`: run `uv run pytest` in `backend/`.

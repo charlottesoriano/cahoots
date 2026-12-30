@@ -48,6 +48,18 @@ class ExpenseCreate(BaseModel):
         return self
 
 
+# every field is optional: only what is sent changes. the split rules are checked
+# after combining this with the saved expense (services/expenses.py)
+class ExpenseUpdate(BaseModel):
+    amount: Money | None = None
+    currency: str | None = None
+    description: str | None = None
+    split_type: SplitType | None = None
+    paid_by: str | None = None
+    participants: list[str] | None = None
+    shares: list[ShareCreate] | None = None
+
+
 class ShareRead(BaseModel):
     user_id: str
     amount_owed: Decimal
@@ -60,6 +72,7 @@ class ExpenseRead(BaseModel):
     id: uuid.UUID
     event_id: uuid.UUID
     paid_by: str
+    created_by: str
     amount: Decimal
     currency: str
     description: str
