@@ -1,0 +1,91 @@
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated
+
+from pydantic import BaseModel, Field, model_validator
+
+from models.expenses import SplitType
+
+# matches the numeric(10,2) columns. Decimal, never float: 0.1 + 0.2 != 0.3 in floats
+Money = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
+
+
+class ShareCreate(BaseModel):
+    user_id: str
+    amount_owed: Money
+
+
+class ExpenseCreate(BaseModel):
+    amount: Money
+    currency: str = Field(default="USD", pattern="^[A-Z]{3}$")
+    description: str = Field(min_length=1)
+    split_type: SplitType = SplitType.equal
+    # who fronted the money. left out = the person adding the expense
+    paid_by: str | None = None
+    # equal split only: who shares the cost. left out = every member of the event
+    participants: list[str] | None = Field(default=None, min_length=1)
+    # custom split only: exactly what each person owes
+    shares: list[ShareCreate] | None = Field(default=None, min_length=1)
+
+    @model_validator(mode="after")
+    def check_split(self):
+        if self.split_type == SplitType.equal:
+            if self.shares is not None:
+                raise ValueError("shares is only for custom splits")
+            user_ids = self.participants or []
+        else:
+            if self.participants is not None:
+                raise ValueError("participants is only for equal splits")
+            if self.shares is None:
+                raise ValueError("custom splits need shares")
+            if sum(share.amount_owed for share in self.shares) != self.amount:
+                raise ValueError("shares must add up to the expense amount")
+            user_ids = [share.user_id for share in self.shares]
+
+        if len(set(user_ids)) != len(user_ids):
+            raise ValueError("each person can only be listed once")
+        return self
+
+
+class ShareRead(BaseModel):
+    user_id: str
+    amount_owed: Decimal
+
+    class Config:
+        from_attributes = True
+
+
+class ExpenseRead(BaseModel):
+    id: uuid.UUID
+    event_id: uuid.UUID
+    paid_by: str
+    amount: Decimal
+    currency: str
+    description: str
+    split_type: SplitType
+    created_at: datetime
+    shares: list[ShareRead]
+
+    class Config:
+        from_attributes = True
+
+
+class BalanceRead(BaseModel):
+    user_id: str
+    display_name: str
+    # positive = is owed money, negative = owes money
+    balance: Decimal
+
+
+class TransferRead(BaseModel):
+    from_user_id: str
+    to_user_id: str
+    amount: Decimal
+
+
+# one per currency: USD debts can't cancel out EUR debts
+class SettlementRead(BaseModel):
+    currency: str
+    balances: list[BalanceRead]
+    transfers: list[TransferRead]

@@ -22,6 +22,7 @@ sends after the auth message is ignored.
 | `itinerary.updated`   | `items`     | an item was edited                                |
 | `itinerary.reordered` | `items`     | items got a new `sort_order`                      |
 | `itinerary.deleted`   | `items`     | an item was removed                               |
+| `expense.created`     | `expense`   | an expense was added (Phase 6)                    |
 
 - `items` is always a list of `ItineraryRead`, even for one item. `reordered` only
   has the items that were in the request, not the whole itinerary.
