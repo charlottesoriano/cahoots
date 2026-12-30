@@ -57,10 +57,10 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 
 ## Phase 5 — Real-time sync
 
-- [ ] Set up WebSocket endpoint (`/ws/events/{event_id}`) OR wire up Supabase Realtime channel per event — note: WebSocket endpoint built on `backend/phase-5`, tick when merged
-- [ ] Broadcast itinerary changes to connected clients
-- [ ] Broadcast presence (who's currently viewing) — simple in-memory or Redis-backed connection registry
-- [ ] Test with two clients connected simultaneously
+- [x] Set up WebSocket endpoint (`/ws/events/{event_id}`)
+- [x] Broadcast itinerary changes to connected clients
+- [x] Broadcast presence (who's currently viewing) — in-memory connection registry (single worker)
+- [x] Test with two clients connected simultaneously
 
 
 
