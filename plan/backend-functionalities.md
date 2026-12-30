@@ -10,17 +10,17 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 - [x] Set up Pydantic settings (`.env` for DB URL, JWT keys, etc.)
 - [x] Connect to Supabase Postgres (via SQLModel/SQLAlchemy)
 - [x] Set up Alembic migrations
-- [x] Add health check endpoint (`GET /health`) note: for improvement
+- [x] Add health check endpoint — note: served at `GET /`, not `/health`; for improvement
 
 - [x] Set up CORS middleware for the React Native app
-- [x] Dockerize the app (`Dockerfile`, `docker-compose.yml` for local Postgres)
+- [x] Dockerize the app (`Dockerfile`, `docker-compose.yml`) — note: compose only runs the API; no local Postgres service yet
 
 
 
 ## Phase 1 — Auth
 
 - [x] Integrate Clerk (or Supabase Auth) JWT verification middleware
-- [x] `GET /me` — return current authenticated user's profile
+- [x] `GET /auth/me` — return current authenticated user's profile
 - [x] Sync webhook: when a user signs up via Clerk, create a corresponding `users` row in Postgres
 - [x] Protect all routes below with auth dependency (`Depends(get_current_user)`)
 
@@ -28,10 +28,10 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 
 ## Phase 2 — Users & Events (core CRUD)
 
-- [x] `POST /events` — create event (title, dates, location, cover image)
-- [x] `GET /events` — list events the current user belongs to
+- [x] `POST /events/create` — create event (title, dates, location, cover image)
+- [x] `GET /events/all` — list events the current user belongs to
 - [x] `GET /events/{event_id}` — event detail
-- [x] `PATCH /events/{event_id}` — edit event (organizer only)
+- [x] `PUT /events/{event_id}` — edit event (organizer only)
 - [x] `DELETE /events/{event_id}` — delete event (organizer only)
 - [x] `event_members` table + role enforcement (organizer/guest) via dependency/decorator
 
@@ -39,25 +39,25 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 
 ## Phase 3 — Itinerary
 
-- [x] `POST /events/{event_id}/itinerary` — add itinerary item
-- [x] `GET /events/{event_id}/itinerary` — list items (ordered)
-- [x] `PATCH /itinerary/{item_id}` — edit item
-- [x] `PATCH /events/{event_id}/itinerary/reorder` — bulk reorder (accepts ordered list of IDs)
-- [x] `DELETE /itinerary/{item_id}`
+- [x] `POST /itinerary/{event_id}/create` — add itinerary item
+- [x] `GET /itinerary/{event_id}` — list items (ordered)
+- [x] `PATCH /itinerary/{event_id}/{itinerary_id}` — edit item
+- [x] `PATCH /itinerary/{event_id}/reorder` — bulk reorder (accepts a list of `itinerary_id` + `sort_order`)
+- [x] `DELETE /itinerary/{event_id}/{itinerary_id}` — organizer only
 
 
 
 ## Phase 4 — Invites
 
-- [ ] `POST /events/{event_id}/invite` — generate invite token/link
-- [ ] `POST /invites/{token}/accept` — join event as guest (auto-creates `event_members` row)
-- [ ] Handle "already a member" and "invalid/expired token" edge cases
+- [x] `POST /invites/{event_id}` — generate invite token/link
+- [x] `POST /invites/{event_id}/{token}/accept` — join event as guest (auto-creates `event_members` row)
+- [x] Handle "already a member" and "invalid/expired token" edge cases
 
 
 
 ## Phase 5 — Real-time sync
 
-- [ ] Set up WebSocket endpoint (`/ws/events/{event_id}`) OR wire up Supabase Realtime channel per event
+- [ ] Set up WebSocket endpoint (`/ws/events/{event_id}`) OR wire up Supabase Realtime channel per event — note: WebSocket endpoint built on `backend/phase-5`, tick when merged
 - [ ] Broadcast itinerary changes to connected clients
 - [ ] Broadcast presence (who's currently viewing) — simple in-memory or Redis-backed connection registry
 - [ ] Test with two clients connected simultaneously
@@ -107,8 +107,8 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 ## Suggested build order (if you want a strict sequence)
 
 1. Phase 0 → 1 → 2 (get a working, authenticated CRUD API)
-2. Phase 3 (invites) — unlocks multi-user testing
-3. Phase 4 (itinerary) — your first "real" feature
+2. Phase 3 (itinerary) — your first "real" feature
+3. Phase 4 (invites) — unlocks multi-user testing
 4. Phase 6 (expenses) — self-contained, good for a demo even without realtime
 5. Phase 5 (realtime) — layer on top once you have something worth syncing
 6. Phase 7 (polls) — reuses realtime infra from step 5
