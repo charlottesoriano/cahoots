@@ -4,10 +4,10 @@ Goal: create/read/update/delete events, with membership + roles enforced.
 
 ## Checklist
 
-- [x] `POST /events` — create event (title, dates, location, cover image)
-- [x] `GET /events` — list events the current user belongs to
+- [x] `POST /events/create` — create event (title, dates, location, cover image)
+- [x] `GET /events/all` — list events the current user belongs to
 - [x] `GET /events/{event_id}` — event detail
-- [x] `PATCH /events/{event_id}` — edit event (organizer only)
+- [x] `PUT /events/{event_id}` — edit event (organizer only)
 - [x] `DELETE /events/{event_id}` — delete event (organizer only)
 - [x] `event_members` table + role enforcement (organizer/guest) via dependency/decorator
 
@@ -31,7 +31,7 @@ Goal: create/read/update/delete events, with membership + roles enforced.
   - `get_event_member(event_id, user, session)` — looks up the `EventMember` row for `(event_id, user.id)`, raises `403` if none exists, otherwise returns it. This is what "membership" enforcement means in practice — every event-scoped route in later phases (itinerary, expenses, polls, packing) can reuse this the same way.
   - `require_organizer(member)` — builds on `get_event_member`, additionally raises `403` unless `member.role == EventRole.organizer`.
 
-### Deviations from the checklist's literal wording
+### Deviations from the original plan (checklist above now matches the code)
 
 - Routes are `/events/create` and `/events/all` rather than bare `POST /events` / `GET /events` — explicit path segments, functionally equivalent.
 - The edit endpoint is `PUT`, not `PATCH` — but behaves like a partial update (`exclude_unset=True` only applies fields the client actually sent), so it's PATCH semantics on a PUT verb.
@@ -59,4 +59,4 @@ Goal: create/read/update/delete events, with membership + roles enforced.
 
 - Apply the `statement_cache_size=0` connect arg to the async engine if transaction-pooler + prepared-statement errors show up.
 - Drop the now-unused `from sqlalchemy.orm import selectinload` import in `routers/events.py` if nothing ends up using it.
-- Decide whether to rename `PUT /events/{event_id}` to `PATCH` to match the checklist literally, or update the checklist wording instead.
+- Optional: rename `PUT /events/{event_id}` to `PATCH`, since it behaves as a partial update.
