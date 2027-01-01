@@ -8,7 +8,19 @@ services:
       - .env
     environment:
       DEBUG: "true"
+      RUN_WORKER_IN_API: "false" # the worker service below does it
       CORS_ORIGINS: http://localhost:8081,http://localhost:19006
     volumes:
       - .:/app
       - /app/.venv
+
+  # sends push notifications
+  worker:
+    build: .
+    command: uv run --frozen python -m worker
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - /app/.venv
+    restart: unless-stopped

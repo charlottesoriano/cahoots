@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from models.polls import Poll, PollVote
     from models.availability import AvailabilitySlot
     from models.packing import PackingItem
-    from models.notifications import NotificationLog
+    from models.notifications import Notification
 
 
 class User(SQLModel, table=True):
@@ -57,7 +57,15 @@ class User(SQLModel, table=True):
     # Comments the user left on itinerary items (itinerary_comments.user_id)
     itinerary_comments: list["ItineraryComment"] = Relationship(back_populates="user")
     # Expenses the user fronted (expenses.paid_by)
-    expenses_paid: list["Expense"] = Relationship(back_populates="payer")
+    expenses_paid: list["Expense"] = Relationship(
+        back_populates="payer",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.paid_by]"},
+    )
+    # Expenses the user entered (expenses.created_by)
+    expenses_created: list["Expense"] = Relationship(
+        back_populates="creator",
+        sa_relationship_kwargs={"foreign_keys": "[Expense.created_by]"},
+    )
     # Shares the user owes (expense_shares.user_id)
     expense_shares: list["ExpenseShare"] = Relationship(back_populates="user")
     # Polls the user created (polls.created_by)
@@ -68,5 +76,5 @@ class User(SQLModel, table=True):
     availability_slots: list["AvailabilitySlot"] = Relationship(back_populates="user")
     # Packing items assigned to the user (packing_items.assigned_to)
     packing_items_assigned: list["PackingItem"] = Relationship(back_populates="assignee")
-    # Notifications sent to the user (notification_log.user_id)
-    notifications: list["NotificationLog"] = Relationship(back_populates="user")
+    # Notifications sent to the user (notifications.user_id)
+    notifications: list["Notification"] = Relationship(back_populates="user")

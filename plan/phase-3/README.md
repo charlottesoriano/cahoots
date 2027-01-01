@@ -4,10 +4,10 @@ Goal: the first "real" feature — day-by-day itinerary items, ordered.
 
 ## Checklist
 
-- [x] `POST /itinerary/create` — add itinerary item
+- [x] `POST /itinerary/{event_id}/create` — add itinerary item
 - [x] `GET /itinerary/{event_id}` — list items (ordered by `day_index`, then `sort_order`)
 - [x] `PATCH /itinerary/{event_id}/{itinerary_id}` — edit item
-- [x] `PATCH /{event_id}/reorder` — bulk reorder (accepts ordered list of IDs)
+- [x] `PATCH /itinerary/{event_id}/reorder` — bulk reorder (accepts a list of `itinerary_id` + `sort_order`)
 - [x] `DELETE /itinerary/{event_id}/{itinerary_id}`
 
 ## Tables involved

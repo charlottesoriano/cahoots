@@ -8,10 +8,10 @@ Goal: a running, DB-connected FastAPI skeleton before any feature work.
 - [x] Set up Pydantic settings (`.env` for DB URL, JWT keys, etc.)
 - [x] Connect to Supabase Postgres (via SQLModel/SQLAlchemy)
 - [x] Set up Alembic migrations
-- [x] Add health check endpoint (`GET /health`) — note: for improvement
+- [x] Add health check endpoint — note: served at `GET /`, not `/health`; for improvement
 - [x] Create the database schema (all tables live in Supabase via Alembic)
 - [x] Set up CORS middleware for the React Native app
-- [x] Dockerize the app (`Dockerfile`, `docker-compose.yml` for local Postgres)
+- [x] Dockerize the app (`Dockerfile`, `docker-compose.yml`) — note: compose only runs the API; no local Postgres service yet
 
 
 

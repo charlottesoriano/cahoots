@@ -5,7 +5,7 @@ from models.expenses import Expense, ExpenseShare, SplitType
 from models.polls import Poll, PollOption, PollVote, PollStatus
 from models.availability import AvailabilitySlot
 from models.packing import PackingItem
-from models.notifications import NotificationLog
+from models.notifications import Notification, NotificationStatus
 
 __all__ = [
     "User",
@@ -24,5 +24,6 @@ __all__ = [
     "PollStatus",
     "AvailabilitySlot",
     "PackingItem",
-    "NotificationLog",
+    "Notification",
+    "NotificationStatus",
 ]
