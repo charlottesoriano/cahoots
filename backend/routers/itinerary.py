@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
+from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, HTTPException
+from pydantic import Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,7 +81,7 @@ async def create_itinerary(
 @router.patch("/{event_id}/reorder", response_model=list[ItineraryRead], summary="Reorder items")
 async def bulk_reorder_itineraries(
     event_id: uuid.UUID,
-    payload: list[ItineraryUpdateOrder],
+    payload: Annotated[list[ItineraryUpdateOrder], Field(max_length=500)],
     background_tasks: BackgroundTasks,
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),

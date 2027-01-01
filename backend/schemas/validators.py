@@ -1,10 +1,25 @@
+from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, StringConstraints, ValidationError
+from pydantic import AfterValidator, AwareDatetime, BaseModel, StringConstraints, ValidationError
 
 # for text that can't be empty. surrounding spaces are removed, then something has to be left
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# \x00 is a character that Postgres can't save
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200, pattern=r"^[^\x00]*$")]
+# for descriptions and other optional text
+LongText = Annotated[str, StringConstraints(max_length=5000, pattern=r"^[^\x00]*$")]
+
+
+def _to_utc(value: datetime) -> datetime:
+    try:
+        return value.astimezone(timezone.utc)
+    except OverflowError:
+        raise ValueError("this date is out of range")
+
+
+# a time with a timezone, so there is no guessing whose 6pm it is
+Time = Annotated[AwareDatetime, AfterValidator(_to_utc)]
 
 
 def reject_null(value):

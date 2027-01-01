@@ -7,4 +7,4 @@ class PushTokenCreate(BaseModel):
     ]}}
 
     # what Notifications.getExpoPushTokenAsync() returns in the app
-    token: str = Field(pattern=r"^Expo(nent)?PushToken\[[^\[\]\s]+\]$", max_length=200)
+    token: str = Field(pattern=r"^Expo(nent)?PushToken\[[^\[\]\s\x00]+\]$", max_length=200)

@@ -21,9 +21,10 @@ def verify_token(token: str) -> dict:
         # verifies the token's signature, and issuer, then returns the decoded claims (user data).
         # check @/plan/phase-1/clerk-jwt-verification.md for further details about each parameter.
         # leeway=10: allows for 10 seconds of clock skew between the token's creation time and the current time.
-        claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], issuer = settings.CLERK_ISSUER, options={"verify_aud": False}, leeway=10)
+        claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], issuer = settings.CLERK_ISSUER, options={"verify_aud": False, "require": ["exp", "sub"]}, leeway=10)
         return claims
-    except jwt.PyJWTError:
+    except (jwt.PyJWTError, RecursionError):
+        # RecursionError: a made-up token with thousands of nested brackets
         # 401 should carry headers={"WWW-Authenticate": "Bearer"}
         raise HTTPException(status_code=401, detail="Invalid or expired token", headers={"WWW-Authenticate": "Bearer"})
 

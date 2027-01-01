@@ -19,6 +19,7 @@ CODES = {
     405: "method_not_allowed",
     409: "conflict",
     410: "gone",
+    413: "too_large",
     422: "validation_error",
     503: "unavailable",
 }
