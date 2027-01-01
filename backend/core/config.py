@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     CLERK_WEBHOOK_SIGNING_SECRET: str = ""
     EXPO_ACCESS_TOKEN: str = ""
     REDIS_URL: str = ""
+    # true: the API also sends notifications. false: run `python -m worker` separately
+    RUN_WORKER_IN_API: bool = True
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

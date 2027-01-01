@@ -82,7 +82,7 @@ def client(monkeypatch):
     async def no_push(*args):
         pass
 
-    monkeypatch.setattr(itinerary, "notify_event_members", no_push)
+    monkeypatch.setattr(itinerary, "queue_notifications", no_push)
     monkeypatch.setattr(websockets, "AsyncSession", FakeSession)
     monkeypatch.setattr(websockets, "verify_token", verify_token)
     monkeypatch.setattr(websockets, "is_member", is_member)

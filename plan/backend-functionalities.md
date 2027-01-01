@@ -89,7 +89,7 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 
 - [x] Store Expo push tokens per user (`POST /auth/me/push-token`)
 - [x] Background task/job: on new expense, new poll, itinerary change → send push notification to relevant members
-- [ ] (Optional) Celery + Redis if you want a real task queue instead of FastAPI `BackgroundTasks`
+- [x] (Optional) A real task queue instead of FastAPI `BackgroundTasks` — a Postgres queue and worker instead of Celery + Redis
 
 
 

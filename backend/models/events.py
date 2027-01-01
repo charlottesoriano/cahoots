@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from models.polls import Poll
     from models.availability import AvailabilitySlot
     from models.packing import PackingItem
-    from models.notifications import NotificationLog
+    from models.notifications import Notification
 
 
 class EventRole(str, Enum):
@@ -85,7 +85,7 @@ class Event(SQLModel, table=True):
     packing_items: list["PackingItem"] = Relationship(
         back_populates="event", cascade_delete=True
     )
-    notifications: list["NotificationLog"] = Relationship(
+    notifications: list["Notification"] = Relationship(
         back_populates="event", cascade_delete=True
     )
 

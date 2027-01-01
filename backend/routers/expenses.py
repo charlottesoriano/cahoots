@@ -15,7 +15,7 @@ from database.database import get_session
 from models import EventMember, EventRole, Expense, ExpenseShare, SplitType, User
 from schemas.expenses import BalanceRead, ExpenseCreate, ExpenseRead, ExpenseUpdate, SettlementRead, TransferRead
 from services.expenses import apply_update
-from services.notifications import notify_event_members
+from services.notifications import queue_notifications
 from services.settlement import net_balances, simplify_debts, split_equally
 
 router = APIRouter(
@@ -100,7 +100,11 @@ async def create_expense(
     expense_id = expense.id
     try:
         session.add(expense)
-        await session.commit() # saves the expense and its shares together
+        await queue_notifications(
+            session, event_id, member.user_id, "new_expense",
+            f"added an expense: {payload.description} ({payload.currency} {payload.amount:.2f})", expense_id,
+        )
+        await session.commit() # saves the expense, its shares and the notifications together
     except SQLAlchemyError:
         await session.rollback()
         raise HTTPException(status_code=500, detail="Failed to create expense")
@@ -108,10 +112,6 @@ async def create_expense(
     expense = (await session.exec(select_expenses().where(Expense.id == expense_id))).one()
     result = ExpenseRead.model_validate(expense)
     broadcast_change(background_tasks, event_id, "created", result)
-    background_tasks.add_task(
-        notify_event_members, event_id, result.created_by, "new_expense",
-        f"added an expense: {result.description} ({result.currency} {result.amount})", result.id,
-    )
     return result
 
 
