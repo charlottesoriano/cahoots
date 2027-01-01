@@ -2,7 +2,8 @@ import json
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import func, update
+from sqlmodel.ext.asyncio.session import AsyncSession
 from svix.webhooks import Webhook, WebhookVerificationError
 
 from core.config import settings
@@ -76,6 +77,13 @@ async def _handle_user_created(data: dict, session: AsyncSession) -> None:
         filter(None, [data.get("first_name"), data.get("last_name")])
     ).strip() or data.get("username") or primary_email
 
+    # no two accounts in Clerk share an email. so if someone here still has it, they deleted
+    # their account (or changed their email) since. the new person gets a fresh account, and
+    # the old one stays without its email, so its expenses and votes still add up.
+    # never give them the old account: it may not be the same person
+    await session.exec(
+        update(User).where(User.email == primary_email).values(email=func.concat(User.id, "@replaced.invalid"))
+    )
     session.add(
         User(
             id=clerk_id,
@@ -87,5 +95,8 @@ async def _handle_user_created(data: dict, session: AsyncSession) -> None:
     try:
         await session.commit()
     except IntegrityError:
-        # Two deliveries raced past the .get() check above; the row exists now.
         await session.rollback()
+        # two deliveries of the same signup raced past the .get() check above, and the other
+        # one saved it. anything else is a real failure: let Clerk try again later
+        if not await session.get(User, clerk_id):
+            raise
