@@ -12,6 +12,7 @@ from core.security import get_current_user
 from database.database import get_session
 from models import EventMember, Poll, PollOption, PollStatus, PollVote
 from schemas.polls import PollCreate, PollRead, VoteCreate
+from services.notifications import queue_notifications
 from services.polls import build_options, is_open, poll_results
 
 router = APIRouter(
@@ -77,6 +78,9 @@ async def create_poll(
         options=build_options(payload.options),
     )
     session.add(poll)
+    await queue_notifications(
+        session, event_id, member.user_id, "new_poll", f"started a poll: {payload.question}", poll.id
+    )
     return await save_and_broadcast(session, background_tasks, event_id, poll.id, "created")
 
 

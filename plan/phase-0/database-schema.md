@@ -21,7 +21,7 @@ Check off each table as you create it (build order matches the backend phases).
 - [x] `poll_votes`
 - [x] `availability_slots` (Phase 2)
 - [x] `packing_items` (Phase 3, optional)
-- [x] `notification_log` (optional)
+- [x] `notifications` (was `notification_log`)
 
 ---
 
@@ -278,16 +278,27 @@ Check off each table as you create it (build order matches the backend phases).
 
 
 
-### `notification_log`
+### `notifications`
 
+One row per recipient: the queue the worker sends from, and the log of what was sent.
+Called `notification_log` until Phase 8.
 
-| Column   | Type                           | Notes                              |
-| -------- | ------------------------------ | ---------------------------------- |
-| id       | uuid, PK                       |                                    |
-| user_id  | uuid, FK → users.id            |                                    |
-| event_id | uuid, FK → events.id, nullable |                                    |
-| type     | text                           | e.g. 'new_expense', 'poll_closing' |
-| sent_at  | timestamptz                    | default now()                      |
+| Column          | Type                                         | Notes                                   |
+| --------------- | -------------------------------------------- | --------------------------------------- |
+| id              | uuid, PK                                     |                                         |
+| user_id         | text, FK → users.id                          | the recipient                           |
+| event_id        | uuid, FK → events.id, nullable               |                                         |
+| type            | text                                         | e.g. 'new_expense', 'new_poll'          |
+| title, body     | text                                         | what the phone shows                    |
+| data            | jsonb                                        | tells the app which screen to open      |
+| status          | enum('pending','sent','delivered','failed')  |                                         |
+| attempts        | int                                          | how many times sending was tried        |
+| next_attempt_at | timestamptz, nullable                        | when it is due; null = finished         |
+| last_error      | text, nullable                               |                                         |
+| push_token      | text, nullable                               | the token it was sent to                |
+| ticket_id       | text, nullable                               | Expo's id, used to get the receipt      |
+| created_at      | timestamptz                                  | default now()                           |
+| sent_at         | timestamptz, nullable                        | when Expo accepted it                   |
 
 
 ---

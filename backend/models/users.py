@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from models.polls import Poll, PollVote
     from models.availability import AvailabilitySlot
     from models.packing import PackingItem
-    from models.notifications import NotificationLog
+    from models.notifications import Notification
 
 
 class User(SQLModel, table=True):
@@ -76,5 +76,5 @@ class User(SQLModel, table=True):
     availability_slots: list["AvailabilitySlot"] = Relationship(back_populates="user")
     # Packing items assigned to the user (packing_items.assigned_to)
     packing_items_assigned: list["PackingItem"] = Relationship(back_populates="assignee")
-    # Notifications sent to the user (notification_log.user_id)
-    notifications: list["NotificationLog"] = Relationship(back_populates="user")
+    # Notifications sent to the user (notifications.user_id)
+    notifications: list["Notification"] = Relationship(back_populates="user")

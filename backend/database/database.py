@@ -1,3 +1,4 @@
+from uuid import uuid4
 from sqlmodel import SQLModel, create_engine, Session
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -10,6 +11,22 @@ ASYNC_DATABASE_URL = settings.DATABASE_URL.replace(
 )
 
 engine = create_async_engine(ASYNC_DATABASE_URL, echo=True)
+
+# the notification worker asks for work every 2 seconds. it has its own engine so that
+# doesn't fill the logs (no echo) or use up the API's connections.
+# connect_args: Supabase's transaction pooler (port 6543) can switch connections between
+# queries, which breaks reused prepared statements. this turns the reuse off
+worker_engine = create_async_engine(
+    ASYNC_DATABASE_URL,
+    pool_size=1,
+    max_overflow=1,
+    pool_pre_ping=True,
+    connect_args={
+        "statement_cache_size": 0,
+        "prepared_statement_cache_size": 0,
+        "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
+    },
+)
 
 async def get_session():
     async with AsyncSession(engine) as session:
