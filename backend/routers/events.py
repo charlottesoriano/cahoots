@@ -6,7 +6,8 @@ from core.security import get_current_user
 from database.database import get_session
 from models.events import Event, EventMember, EventRole
 from models.users import User
-from schemas.events import EventCreate, EventRead, EventUpdate
+from schemas.events import EventCreate, EventDates, EventRead, EventUpdate
+from schemas.validators import check_edit
 from core.permissions import get_event_member, require_organizer
 import uuid
 
@@ -80,14 +81,14 @@ async def update_event(
     member: EventMember = Depends(require_organizer),
     session: AsyncSession = Depends(get_session),
 ):
-    """Organizers only. Send only what changes. `null` clears a field, except `title`."""
-    event = await session.get(
-        Event,
-        event_id,
-    )
+    """Organizers only. Send only what changes. `null` clears a field, except `title` and the dates."""
+    # with_for_update makes a second edit wait, so two edits can't add up to invalid dates
+    event = await session.get(Event, event_id, with_for_update=True)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    check_edit(EventDates, event, changes)
+    for field, value in changes.items():
         setattr(event, field, value)
     session.add(event)
     await session.commit()

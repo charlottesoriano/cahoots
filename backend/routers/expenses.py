@@ -1,7 +1,6 @@
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
@@ -14,6 +13,7 @@ from core.security import get_current_user
 from database.database import get_session
 from models import EventMember, EventRole, Expense, ExpenseShare, SplitType, User
 from schemas.expenses import BalanceRead, ExpenseCreate, ExpenseRead, ExpenseUpdate, SettlementRead, TransferRead
+from schemas.validators import raise_invalid_request
 from services.expenses import apply_update
 from services.notifications import queue_notifications
 from services.settlement import net_balances, simplify_debts, split_equally
@@ -150,8 +150,7 @@ async def update_expense(
     try:
         updated = apply_update(expense, payload)
     except ValidationError as error:
-        # same 422 response FastAPI gives when a request body is invalid
-        raise RequestValidationError([{**e, "loc": ("body", *e["loc"])} for e in error.errors()])
+        raise_invalid_request(error)
 
     shares = await build_shares(event_id, updated, updated.paid_by, session)
     for field, value in updated.model_dump(exclude={"participants", "shares"}).items():

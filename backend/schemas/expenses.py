@@ -6,6 +6,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, model_validator
 
 from models.expenses import SplitType
+from schemas.validators import Text
 
 # matches the numeric(10,2) columns. Decimal, never float: 0.1 + 0.2 != 0.3 in floats
 Money = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
@@ -27,7 +28,7 @@ class ExpenseCreate(BaseModel):
 
     amount: Money
     currency: str = Field(default="USD", pattern="^[A-Z]{3}$")
-    description: str = Field(min_length=1)
+    description: Text
     split_type: SplitType = SplitType.equal
     # who fronted the money. left out = the person adding the expense
     paid_by: str | None = None

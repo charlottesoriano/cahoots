@@ -26,7 +26,7 @@
 - [ ] Photo album per event (Supabase Storage)
 
 ## Non-functional goals (for portfolio credibility)
-- [ ] Input validation & error handling on every endpoint (Pydantic)
+- [x] Input validation & error handling on every endpoint (Pydantic)
 - [ ] Row-level security so users can only access events they're members of
 - [ ] Basic test coverage (backend unit tests, at least one frontend integration test)
 - [x] CI pipeline that runs tests on push

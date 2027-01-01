@@ -4,7 +4,7 @@ Goal: make the API presentable and safe. Do this continuously, not just at the e
 
 ## Checklist
 
-- [ ] Input validation everywhere via Pydantic schemas (no raw dicts)
+- [x] Input validation everywhere via Pydantic schemas (no raw dicts) — see [`input-checks.md`](./input-checks.md)
 - [x] Consistent error responses (custom exception handlers) — see [`errors.md`](./errors.md)
 - [ ] Row Level Security policies in Supabase as a defense-in-depth layer
 - [x] Pytest suite: at least auth, event CRUD, and settlement logic covered — see [`testing.md`](./testing.md)

@@ -10,10 +10,17 @@ from pydantic import BaseModel
 
 SPEC = app.openapi()
 ROUTES = [(f"{method.upper()} {path}", route) for path, methods in SPEC["paths"].items() for method, route in methods.items()]
+
+
+def all_models(model=BaseModel):
+    for child in model.__subclasses__():
+        yield child
+        yield from all_models(child)
+
+
 EXAMPLES = [
     (model, example)
-    for model in BaseModel.__subclasses__()
-    if model.__module__.startswith("schemas.")
+    for model in {m for m in all_models() if m.__module__.startswith("schemas.")}
     for example in (model.model_config.get("json_schema_extra") or {}).get("examples", [])
 ]
 

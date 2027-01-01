@@ -7,7 +7,8 @@ from core.permissions import get_event_member, require_organizer
 from core.realtime import manager
 from database.database import get_session
 from models import EventMember, ItineraryItem
-from schemas.itineraries import ItineraryCreate, ItineraryRead, ItineraryUpdate, ItineraryUpdateOrder
+from schemas.itineraries import Coordinates, ItineraryCreate, ItineraryRead, ItineraryUpdate, ItineraryUpdateOrder, TimeRange
+from schemas.validators import check_edit
 from core.security import get_current_user
 from services.notifications import queue_notifications
 from fastapi import Depends
@@ -122,11 +123,18 @@ async def update_itinerary(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
-    """Anyone in the event can do this. Send only what changes. The others get a notification."""
-    itinerary = await session.get(ItineraryItem, itinerary_id)
+    """Anyone in the event can do this. Send only what changes. The others get a notification.
+
+    To remove the coordinates, set both to `null`.
+    """
+    # with_for_update makes a second edit wait, so two edits can't add up to invalid times
+    itinerary = await session.get(ItineraryItem, itinerary_id, with_for_update=True)
     if itinerary is None or itinerary.event_id != event_id:
         raise HTTPException(status_code=404, detail="Itinerary not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    check_edit(Coordinates, itinerary, changes)
+    check_edit(TimeRange, itinerary, changes)
+    for field, value in changes.items():
         setattr(itinerary, field, value)
     itinerary.last_updated_by = member.user_id
     itinerary.last_updated_at = datetime.now(timezone.utc)

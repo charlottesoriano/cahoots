@@ -1,13 +1,10 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from models.polls import PollStatus
-
-# surrounding spaces are removed, then something has to be left
-Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+from schemas.validators import Text
 
 
 class PollCreate(BaseModel):

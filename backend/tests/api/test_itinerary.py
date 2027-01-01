@@ -49,7 +49,7 @@ def test_only_the_organizer_can_delete(api, event, add):
 def test_outsiders_and_other_events_are_kept_apart(api, event, add):
     item = add("Hike", 0, 0)
     api("dan", "GET", f"/itinerary/{event}", status=403)
-    own = api("dan", "POST", "/events/create", {"title": "Dan's"}, 201)["id"]
+    own = api("dan", "POST", "/events/create", {"title": "Dan's", "start_date": "2027-06-01", "end_date": "2027-06-07"}, 201)["id"]
     # dan organizes this event, but the item isn't in it
     api("dan", "PATCH", f"/itinerary/{own}/{item['id']}", {"title": "x"}, 404)
     api("dan", "DELETE", f"/itinerary/{own}/{item['id']}", status=404)
