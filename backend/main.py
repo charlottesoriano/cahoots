@@ -4,6 +4,8 @@ from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from routers import auth, events, expenses, invites, itinerary, polls, webhooks, websockets
 from core.config import settings
+from core.errors import register_error_handlers
+from schemas.errors import ErrorResponse
 from database.database import get_session, engine
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,7 +32,10 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
+    # shows the real error format in /docs, instead of FastAPI's default one
+    responses={"4XX": {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
 )
+register_error_handlers(app)
 
 # CORS middleware
 app.add_middleware(

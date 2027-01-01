@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from schemas.validators import reject_null
 
 class ItineraryCreate(BaseModel):
     title: str
@@ -23,6 +25,8 @@ class ItineraryUpdate(BaseModel):
     sort_order: int | None = None
     start_time: datetime | None = None
     end_time: datetime | None = None
+
+    _not_null = field_validator("title", "day_index", "sort_order")(reject_null)
 
 class ItineraryRead(BaseModel):
     id: uuid.UUID

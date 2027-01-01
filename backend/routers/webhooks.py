@@ -30,7 +30,8 @@ async def clerk_webhook(request: Request, session: AsyncSession = Depends(get_se
         # (2.5.0) returns None on success — it doesn't hand back the parsed
         # body — so we decode it ourselves below once verification passes.
         webhook.verify(payload, dict(request.headers))
-    except WebhookVerificationError:
+    except (WebhookVerificationError, ValueError):
+        # ValueError: the signature isn't even in the right format (e.g. broken base64)
         raise HTTPException(status_code=400, detail="Invalid webhook signature")
 
     event = json.loads(payload)
