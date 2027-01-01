@@ -7,6 +7,7 @@ from routers import auth, events, expenses, invites, itinerary, polls, webhooks,
 from core.config import settings
 from core.docs import DESCRIPTION, TAGS
 from core.errors import register_error_handlers
+from core.limits import BodyLimit
 from schemas.errors import ErrorResponse
 from database.database import get_session
 from sqlmodel import select
@@ -42,7 +43,9 @@ app = FastAPI(
 )
 register_error_handlers(app)
 
-# CORS middleware
+app.add_middleware(BodyLimit)
+
+# CORS middleware. added last, so it also covers the errors from the one above
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,

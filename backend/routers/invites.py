@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+from fastapi import APIRouter, HTTPException, Path
 from services.invites import create_invite, is_valid_token
 from services.event_members import add_member
 from core.security import get_current_user
@@ -33,7 +34,7 @@ async def create_invite_link(
 @router.post("/{event_id}/{token}/accept", response_model=EventMember, summary="Join an event")
 async def accept_invite(
     event_id: uuid.UUID,
-    token: str,
+    token: Annotated[str, Path(max_length=100, pattern="^[A-Za-z0-9_-]+$")],
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):

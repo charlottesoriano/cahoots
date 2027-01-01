@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from schemas.validators import Text, reject_null
+from schemas.validators import LongText, Text, Time, reject_null
 
 Latitude = Annotated[float, Field(ge=-90, le=90)]
 Longitude = Annotated[float, Field(ge=-180, le=180)]
@@ -24,10 +24,9 @@ class Coordinates(BaseModel):
         return self
 
 
-# AwareDatetime = a timezone is required, like for polls
 class TimeRange(BaseModel):
-    start_time: AwareDatetime | None = None
-    end_time: AwareDatetime | None = None
+    start_time: Time | None = None
+    end_time: Time | None = None
 
     @model_validator(mode="after")
     def check_times(self):
@@ -42,8 +41,8 @@ class ItineraryCreate(Coordinates, TimeRange):
     ]}}
 
     title: Text
-    description: str | None = None
-    location: str | None = None
+    description: LongText | None = None
+    location: LongText | None = None
     day_index: DayIndex
     sort_order: SortOrder
 
@@ -53,14 +52,14 @@ class ItineraryUpdate(BaseModel):
     ]}}
 
     title: Text | None = None
-    description: str | None = None
-    location: str | None = None
+    description: LongText | None = None
+    location: LongText | None = None
     latitude: Latitude | None = None
     longitude: Longitude | None = None
     day_index: DayIndex | None = None
     sort_order: SortOrder | None = None
-    start_time: AwareDatetime | None = None
-    end_time: AwareDatetime | None = None
+    start_time: Time | None = None
+    end_time: Time | None = None
 
     _not_null = field_validator("title", "day_index", "sort_order")(reject_null)
 

@@ -26,6 +26,7 @@ Every HTTP error has the same shape, whatever went wrong:
 | 405    | `method_not_allowed` |                                                    |
 | 409    | `conflict`           | e.g. voting on a closed poll                       |
 | 410    | `gone`               | an expired invite                                  |
+| 413    | `too_large`          | the request is over 1 MB                           |
 | 422    | `validation_error`   | the input is wrong, see `fields`                   |
 | 500    | `internal_error`     | a bug or an outage; details are in the server log  |
 | 503    | `unavailable`        | `/health` can't reach the database                 |

@@ -1,11 +1,14 @@
 from fastapi import APIRouter
 from fastapi import Depends
-from sqlmodel import update
+from sqlmodel import func, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 from core.security import get_current_claims, get_current_user
 from database.database import get_session
 from models.users import User
 from schemas.users import PushTokenCreate
+
+# any fixed number works, as long as no other lock uses it
+PUSH_TOKEN_LOCK = 8001
 
 router = APIRouter(
     prefix="/auth",
@@ -34,6 +37,9 @@ async def save_push_token(
     Each user has one phone: a new token replaces the old one. If someone else used this phone
     before, they stop getting notifications on it.
     """
+    # one at a time, until the commit. otherwise two people saving the same token together
+    # could both keep it, and get each other's notifications
+    await session.exec(select(func.pg_advisory_xact_lock(PUSH_TOKEN_LOCK)))
     # a token belongs to a device, not a person. if someone else was logged in on this
     # phone before, they must stop getting notifications on it
     await session.exec(

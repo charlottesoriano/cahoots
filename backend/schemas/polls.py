@@ -1,10 +1,10 @@
 import uuid
 from datetime import datetime, timezone
 
-from pydantic import AwareDatetime, BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from models.polls import PollStatus
-from schemas.validators import Text
+from schemas.validators import Text, Time
 
 
 class PollCreate(BaseModel):
@@ -14,9 +14,8 @@ class PollCreate(BaseModel):
 
     question: Text
     options: list[Text] = Field(min_length=2, max_length=20)
-    # voting stops at this time. AwareDatetime = a timezone is required, so there
-    # is no guessing whose 6pm it is
-    closes_at: AwareDatetime | None = None
+    # voting stops at this time
+    closes_at: Time | None = None
 
     @field_validator("options")
     @classmethod

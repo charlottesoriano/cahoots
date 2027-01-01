@@ -3,7 +3,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, field_validator, model_validator
 
-from schemas.validators import Text, reject_null
+from schemas.validators import LongText, Text, reject_null
 
 
 class EventDates(BaseModel):
@@ -25,9 +25,9 @@ class EventCreate(EventDates):
     ]}}
 
     title: Text
-    description: str | None = None
-    location: str | None = None
-    cover_image_url: str | None = None
+    description: LongText | None = None
+    location: LongText | None = None
+    cover_image_url: LongText | None = None
 
 class EventUpdate(BaseModel):
     model_config = {"json_schema_extra": {"examples": [
@@ -35,11 +35,11 @@ class EventUpdate(BaseModel):
     ]}}
 
     title: Text | None = None
-    description: str | None = None
-    location: str | None = None
+    description: LongText | None = None
+    location: LongText | None = None
     start_date: date | None = None
     end_date: date | None = None
-    cover_image_url: str | None = None
+    cover_image_url: LongText | None = None
 
     # the other fields are optional on an event, so null is fine there: it clears them
     _not_null = field_validator("title", "start_date", "end_date")(reject_null)

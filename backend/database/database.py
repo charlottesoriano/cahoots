@@ -10,7 +10,9 @@ ASYNC_DATABASE_URL = settings.DATABASE_URL.replace(
     "postgresql://", "postgresql+asyncpg://"
 )
 
-engine = create_async_engine(ASYNC_DATABASE_URL, echo=True)
+# queries contain emails, push tokens and invite links, so they only go to the log while
+# debugging (DEBUG=true in .env)
+engine = create_async_engine(ASYNC_DATABASE_URL, echo=settings.DEBUG, hide_parameters=not settings.DEBUG)
 
 # the notification worker asks for work every 2 seconds. it has its own engine so that
 # doesn't fill the logs (no echo) or use up the API's connections.
@@ -20,6 +22,7 @@ worker_engine = create_async_engine(
     ASYNC_DATABASE_URL,
     pool_size=1,
     max_overflow=1,
+    hide_parameters=not settings.DEBUG,
     pool_pre_ping=True,
     connect_args={
         "statement_cache_size": 0,
