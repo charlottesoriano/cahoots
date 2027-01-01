@@ -10,7 +10,7 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 - [x] Set up Pydantic settings (`.env` for DB URL, JWT keys, etc.)
 - [x] Connect to Supabase Postgres (via SQLModel/SQLAlchemy)
 - [x] Set up Alembic migrations
-- [x] Add health check endpoint — note: served at `GET /`, not `/health`; for improvement
+- [x] Add health check endpoint (`GET /health`, also checks the database)
 
 - [x] Set up CORS middleware for the React Native app
 - [x] Dockerize the app (`Dockerfile`, `docker-compose.yml`) — note: compose only runs the API; no local Postgres service yet
@@ -98,7 +98,7 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 - [ ] Input validation everywhere via Pydantic schemas (no raw dicts)
 - [x] Consistent error responses (custom exception handlers)
 - [ ] Row Level Security policies in Supabase as a defense-in-depth layer
-- [ ] Pytest suite: at least auth, event CRUD, and settlement logic covered
+- [x] Pytest suite: at least auth, event CRUD, and settlement logic covered
 - [ ] OpenAPI docs cleaned up (`/docs` should look presentable — add descriptions/examples)
 - [ ] README: architecture diagram, setup steps, `.env.example`
 

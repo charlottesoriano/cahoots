@@ -1,15 +1,18 @@
 import asyncio
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+import logging
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from routers import auth, events, expenses, invites, itinerary, polls, webhooks, websockets
 from core.config import settings
 from core.errors import register_error_handlers
 from schemas.errors import ErrorResponse
-from database.database import get_session, engine
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from database.database import get_session
+from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 from services.notification_worker import run_worker
+
+logger = logging.getLogger(__name__)
 
 # runs once when the app starts (before yield) and once when it stops (after yield)
 @asynccontextmanager
@@ -56,21 +59,22 @@ app.include_router(polls.router, prefix=settings.API_PREFIX)
 app.include_router(webhooks.router, prefix=settings.API_PREFIX)
 app.include_router(websockets.router, prefix=settings.API_PREFIX)
 
-# Health check endpoint
-@app.get("/")
-def health_check():
-    # to-do: further health checks (will use healthcheck done on metropulse backend)
+# is the process running? doesn't touch the database
+@app.get("/", tags=["health"])
+def root():
     return {"status": "ok"}
 
-# TEST SUPABASE CONNECTION
-@app.get("/test-db-connection")
-async def test_db_connection(session: AsyncSession = Depends(get_session)):
+# can the API do its job? hosts call this to decide if a deploy worked. it only says
+# yes or no: the reason goes to the server log, because anyone can open this page
+@app.get("/health", tags=["health"])
+async def health(session: AsyncSession = Depends(get_session)):
     try:
-        result = await session.execute(text("SELECT version();"))
-        version = result.scalar()
-        return {"status": "connected", "postgres_version": version}
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
+        async with asyncio.timeout(5):
+            await session.exec(select(1))
+    except Exception:
+        logger.exception("Health check failed")
+        raise HTTPException(status_code=503, detail="The database can't be reached")
+    return {"status": "ok"}
 
 if __name__ == "__main__":
     import uvicorn

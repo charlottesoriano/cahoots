@@ -7,7 +7,7 @@ Goal: make the API presentable and safe. Do this continuously, not just at the e
 - [ ] Input validation everywhere via Pydantic schemas (no raw dicts)
 - [x] Consistent error responses (custom exception handlers) — see [`errors.md`](./errors.md)
 - [ ] Row Level Security policies in Supabase as a defense-in-depth layer
-- [ ] Pytest suite: at least auth, event CRUD, and settlement logic covered
+- [x] Pytest suite: at least auth, event CRUD, and settlement logic covered — see [`testing.md`](./testing.md)
 - [ ] OpenAPI docs cleaned up (`/docs` presentable — descriptions/examples)
 - [ ] README: architecture diagram, setup steps, `.env.example`
 

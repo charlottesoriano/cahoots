@@ -20,6 +20,7 @@ CODES = {
     409: "conflict",
     410: "gone",
     422: "validation_error",
+    503: "unavailable",
 }
 
 

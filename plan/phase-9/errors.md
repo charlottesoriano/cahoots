@@ -28,6 +28,7 @@ Every HTTP error has the same shape, whatever went wrong:
 | 410    | `gone`               | an expired invite                                  |
 | 422    | `validation_error`   | the input is wrong, see `fields`                   |
 | 500    | `internal_error`     | a bug or an outage; details are in the server log  |
+| 503    | `unavailable`        | `/health` can't reach the database                 |
 
 ## In the code
 
