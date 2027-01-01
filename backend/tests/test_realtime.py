@@ -40,7 +40,7 @@ class FakeSession:
     async def __aexit__(self, *args):
         pass
 
-    async def get(self, model, key):
+    async def get(self, model, key, **options):
         return USERS.get(key) if model is User else self.items.get(key)
 
     def add(self, item):

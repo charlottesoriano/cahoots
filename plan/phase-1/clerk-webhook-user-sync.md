@@ -208,3 +208,17 @@ the 12 FKs), then recreate the 12 FK constraints pointing back at
 - No handling yet for a Clerk user with zero email addresses beyond
   acking and dropping the event — revisit if the app ever allows phone-only
   or OAuth-without-email sign-up.
+
+---
+
+## Signing up again with the same email
+
+Someone who deletes their account and signs up again gets a new Clerk id, while their old
+row still has the email. `users.email` is unique, so saving the new user used to fail
+silently, and they got "User not found" forever.
+
+Now the new signup takes the email over and gets **a fresh account, without the old
+events**. The old row stays, with `<old id>@replaced.invalid` as its email, so expenses and
+votes still add up for everyone else.
+
+The old account is never handed over: the email may belong to someone else by now.

@@ -1,7 +1,6 @@
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
-from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
@@ -14,6 +13,7 @@ from core.security import get_current_user
 from database.database import get_session
 from models import EventMember, EventRole, Expense, ExpenseShare, SplitType, User
 from schemas.expenses import BalanceRead, ExpenseCreate, ExpenseRead, ExpenseUpdate, SettlementRead, TransferRead
+from schemas.validators import raise_invalid_request
 from services.expenses import apply_update
 from services.notifications import queue_notifications
 from services.settlement import net_balances, simplify_debts, split_equally
@@ -78,8 +78,7 @@ async def get_editable_expense(
     return expense
 
 
-# add an expense (organizer or guest)
-@router.post("/{event_id}/create", response_model=ExpenseRead, status_code=201)
+@router.post("/{event_id}/create", response_model=ExpenseRead, status_code=201, summary="Add an expense")
 async def create_expense(
     event_id: uuid.UUID,
     payload: ExpenseCreate,
@@ -87,6 +86,15 @@ async def create_expense(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Left out, `paid_by` is you and the cost is split between everyone in the event.
+
+    - **Equal split:** use `participants` to split between only some people. Leftover cents go to
+      the first people, so the shares always add up.
+    - **Custom split:** set `split_type` to `custom` and list what each person owes in `shares`. It
+      has to add up to `amount`.
+
+    Everyone listed has to be in the event.
+    """
     paid_by = payload.paid_by or member.user_id
     shares = await build_shares(event_id, payload, paid_by, session)
 
@@ -115,21 +123,20 @@ async def create_expense(
     return result
 
 
-# list expenses, newest first (organizer or guest)
-@router.get("/{event_id}", response_model=list[ExpenseRead])
+@router.get("/{event_id}", response_model=list[ExpenseRead], summary="List expenses")
 async def get_expenses(
     event_id: uuid.UUID,
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Newest first."""
     expenses = await session.exec(
         select_expenses().where(Expense.event_id == event_id).order_by(Expense.created_at.desc())
     )
     return expenses.all()
 
 
-# edit an expense (whoever added it, whoever paid, or an organizer)
-@router.patch("/{event_id}/{expense_id}", response_model=ExpenseRead)
+@router.patch("/{event_id}/{expense_id}", response_model=ExpenseRead, summary="Edit an expense")
 async def update_expense(
     event_id: uuid.UUID,
     payload: ExpenseUpdate,
@@ -137,11 +144,13 @@ async def update_expense(
     expense: Expense = Depends(get_editable_expense),
     session: AsyncSession = Depends(get_session),
 ):
+    """For whoever added it, whoever paid, or an organizer. Send only what changes, and the shares are
+    worked out again when needed.
+    """
     try:
         updated = apply_update(expense, payload)
     except ValidationError as error:
-        # same 422 response FastAPI gives when a request body is invalid
-        raise RequestValidationError([{**e, "loc": ("body", *e["loc"])} for e in error.errors()])
+        raise_invalid_request(error)
 
     shares = await build_shares(event_id, updated, updated.paid_by, session)
     for field, value in updated.model_dump(exclude={"participants", "shares"}).items():
@@ -161,14 +170,14 @@ async def update_expense(
     return result
 
 
-# delete an expense and its shares (whoever added it, whoever paid, or an organizer)
-@router.delete("/{event_id}/{expense_id}", response_model=ExpenseRead)
+@router.delete("/{event_id}/{expense_id}", response_model=ExpenseRead, summary="Delete an expense")
 async def delete_expense(
     event_id: uuid.UUID,
     background_tasks: BackgroundTasks,
     expense: Expense = Depends(get_editable_expense),
     session: AsyncSession = Depends(get_session),
 ):
+    """For whoever added it, whoever paid, or an organizer. Returns the deleted expense."""
     result = ExpenseRead.model_validate(expense)
     await session.delete(expense)
     await session.commit()
@@ -176,13 +185,17 @@ async def delete_expense(
     return result
 
 
-# who owes who, worked out fresh from the expenses every time (organizer or guest)
-@router.get("/{event_id}/settlement", response_model=list[SettlementRead])
+@router.get("/{event_id}/settlement", response_model=list[SettlementRead], summary="See who owes who")
 async def get_settlement(
     event_id: uuid.UUID,
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Worked out from the expenses every time, separately for each currency.
+
+    - **`balances`:** a positive amount is owed to that person, a negative one is what they owe.
+    - **`transfers`:** the payments that settle everything.
+    """
     expenses = (await session.exec(select_expenses().where(Expense.event_id == event_id))).all()
     by_currency = net_balances(expenses)
 

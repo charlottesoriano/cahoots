@@ -6,9 +6,13 @@ from typing import Annotated
 from pydantic import BaseModel, Field, model_validator
 
 from models.expenses import SplitType
+from schemas.validators import Text
 
 # matches the numeric(10,2) columns. Decimal, never float: 0.1 + 0.2 != 0.3 in floats
 Money = Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)]
+
+# for responses. without an example, /docs makes up a number with 100 digits
+Amount = Annotated[Decimal, Field(examples=["10.00"])]
 
 
 class ShareCreate(BaseModel):
@@ -17,9 +21,14 @@ class ShareCreate(BaseModel):
 
 
 class ExpenseCreate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"amount": "30.00", "description": "Dinner"},
+        {"amount": "30.00", "currency": "EUR", "description": "Taxi", "split_type": "custom", "shares": [{"user_id": "user_2abc", "amount_owed": "10.00"}, {"user_id": "user_2def", "amount_owed": "20.00"}]},
+    ]}}
+
     amount: Money
     currency: str = Field(default="USD", pattern="^[A-Z]{3}$")
-    description: str = Field(min_length=1)
+    description: Text
     split_type: SplitType = SplitType.equal
     # who fronted the money. left out = the person adding the expense
     paid_by: str | None = None
@@ -51,6 +60,10 @@ class ExpenseCreate(BaseModel):
 # every field is optional: only what is sent changes. the split rules are checked
 # after combining this with the saved expense (services/expenses.py)
 class ExpenseUpdate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"amount": "45.00"},
+    ]}}
+
     amount: Money | None = None
     currency: str | None = None
     description: str | None = None
@@ -62,7 +75,7 @@ class ExpenseUpdate(BaseModel):
 
 class ShareRead(BaseModel):
     user_id: str
-    amount_owed: Decimal
+    amount_owed: Amount
 
     class Config:
         from_attributes = True
@@ -73,7 +86,7 @@ class ExpenseRead(BaseModel):
     event_id: uuid.UUID
     paid_by: str
     created_by: str
-    amount: Decimal
+    amount: Amount
     currency: str
     description: str
     split_type: SplitType
@@ -88,13 +101,13 @@ class BalanceRead(BaseModel):
     user_id: str
     display_name: str
     # positive = is owed money, negative = owes money
-    balance: Decimal
+    balance: Amount
 
 
 class TransferRead(BaseModel):
     from_user_id: str
     to_user_id: str
-    amount: Decimal
+    amount: Amount
 
 
 # one per currency: USD debts can't cancel out EUR debts

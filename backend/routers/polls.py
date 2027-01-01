@@ -61,8 +61,7 @@ async def save_and_broadcast(
     return result
 
 
-# create a poll with its options (organizer only)
-@router.post("/{event_id}/create", response_model=PollRead, status_code=201)
+@router.post("/{event_id}/create", response_model=PollRead, status_code=201, summary="Create a poll")
 async def create_poll(
     event_id: uuid.UUID,
     payload: PollCreate,
@@ -70,6 +69,7 @@ async def create_poll(
     member: EventMember = Depends(require_organizer),
     session: AsyncSession = Depends(get_session),
 ):
+    """Organizers only. 2 to 20 options. Voting stops at `closes_at`, if set, which needs a timezone."""
     poll = Poll(
         event_id=event_id,
         question=payload.question,
@@ -84,21 +84,20 @@ async def create_poll(
     return await save_and_broadcast(session, background_tasks, event_id, poll.id, "created")
 
 
-# list polls with their results, newest first (organizer or guest)
-@router.get("/{event_id}", response_model=list[PollRead])
+@router.get("/{event_id}", response_model=list[PollRead], summary="List polls with results")
 async def get_polls(
     event_id: uuid.UUID,
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Newest first."""
     polls = await session.exec(
         select_polls().where(Poll.event_id == event_id).order_by(Poll.created_at.desc())
     )
     return [poll_results(poll) for poll in polls.all()]
 
 
-# one poll with its results (organizer or guest)
-@router.get("/{event_id}/{poll_id}", response_model=PollRead)
+@router.get("/{event_id}/{poll_id}", response_model=PollRead, summary="Get a poll with its results")
 async def get_poll(
     event_id: uuid.UUID,
     poll_id: uuid.UUID,
@@ -113,8 +112,7 @@ async def get_poll(
     return poll_results(poll)
 
 
-# vote, or change your vote (organizer or guest)
-@router.post("/{event_id}/{poll_id}/vote", response_model=PollRead)
+@router.post("/{event_id}/{poll_id}/vote", response_model=PollRead, summary="Vote, or change my vote")
 async def vote(
     event_id: uuid.UUID,
     payload: VoteCreate,
@@ -123,6 +121,7 @@ async def vote(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Voting again moves your vote. A closed poll returns `409`."""
     if not is_open(poll):
         raise HTTPException(status_code=409, detail="This poll is closed")
     if payload.option_id not in {option.id for option in poll.options}:
@@ -138,8 +137,7 @@ async def vote(
     return await save_and_broadcast(session, background_tasks, event_id, poll.id, "voted")
 
 
-# close a poll (organizer only). closing it twice is fine
-@router.post("/{event_id}/{poll_id}/close", response_model=PollRead)
+@router.post("/{event_id}/{poll_id}/close", response_model=PollRead, summary="Close a poll")
 async def close_poll(
     event_id: uuid.UUID,
     background_tasks: BackgroundTasks,
@@ -147,6 +145,7 @@ async def close_poll(
     poll: Poll = Depends(get_poll_for_update),
     session: AsyncSession = Depends(get_session),
 ):
+    """Organizers only. Stops the voting for good. Closing it twice is fine."""
     if poll.status == PollStatus.closed:
         return poll_results(poll)
     poll.status = PollStatus.closed

@@ -1,6 +1,7 @@
 import asyncio
 import uuid
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi.concurrency import run_in_threadpool
 from sqlmodel.ext.asyncio.session import AsyncSession
 from core.realtime import manager
 from core.security import verify_token
@@ -18,7 +19,7 @@ async def websocket_endpoint(websocket: WebSocket, event_id: uuid.UUID):
     except TimeoutError: # auth timeout
         await websocket.close(code=1008, reason="Auth timeout")
         return
-    except ValueError:  # invalid message
+    except (ValueError, KeyError, RecursionError):  # not JSON, not text, or nested too deep
         await websocket.close(code=1008, reason="Invalid message")
         return
     except WebSocketDisconnect:
@@ -36,7 +37,9 @@ async def websocket_endpoint(websocket: WebSocket, event_id: uuid.UUID):
 
     # verify the token with clerk
     try:
-        claims = verify_token(message["token"])
+        # in a thread, because it may have to fetch Clerk's keys. waiting for that here
+        # would freeze the API for everyone
+        claims = await run_in_threadpool(verify_token, message["token"])
     except Exception:
         await websocket.close(code=1008, reason="Invalid token")
         return
@@ -56,8 +59,8 @@ async def websocket_endpoint(websocket: WebSocket, event_id: uuid.UUID):
     # are made through the HTTP routes, so anything received here is ignored
     try:
         await manager.connect(event_id, websocket, viewer)
-        while True:
-            await websocket.receive_text()
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
     except WebSocketDisconnect:
         pass # client already left - nothing to close
     finally:
