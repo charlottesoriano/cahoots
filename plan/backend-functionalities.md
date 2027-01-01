@@ -99,8 +99,8 @@ A build-order checklist. Each phase is meant to be completable and testable befo
 - [x] Consistent error responses (custom exception handlers)
 - [ ] Row Level Security policies in Supabase as a defense-in-depth layer
 - [x] Pytest suite: at least auth, event CRUD, and settlement logic covered
-- [ ] OpenAPI docs cleaned up (`/docs` should look presentable — add descriptions/examples)
-- [ ] README: architecture diagram, setup steps, `.env.example`
+- [x] OpenAPI docs cleaned up (`/docs` should look presentable — add descriptions/examples)
+- [x] README: architecture diagram, setup steps, `.env.example`
 
 ---
 

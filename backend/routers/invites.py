@@ -18,27 +18,29 @@ router = APIRouter(
     dependencies=[Depends(get_current_user)] # only authenticated users can access this router
 )
 
-# create an invite
-@router.post("/{event_id}", response_model=EventInviteRead, status_code=201)
+@router.post("/{event_id}", response_model=EventInviteRead, status_code=201, summary="Create an invite")
 async def create_invite_link(
     event_id: uuid.UUID,
     member: EventMember = Depends(require_organizer),
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session)
 ):
+    """Organizers only. Anyone logged in who has the `token` can join, for 24 hours."""
     invite = await create_invite(event_id, user, session)
     return invite
 
 
-# accept an invite
-# handle: already a member, invalid/expired token
-@router.post("/{event_id}/{token}/accept", response_model=EventMember)
+@router.post("/{event_id}/{token}/accept", response_model=EventMember, summary="Join an event")
 async def accept_invite(
     event_id: uuid.UUID,
     token: str,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ):
+    """You join as a guest. If you are already in the event, nothing changes.
+
+    An expired invite, or one for an event that is over, returns `410`.
+    """
     result = await is_valid_token(token, event_id, user, session)
     
     if result.is_member and result.event_id is not None and not result.is_expired:

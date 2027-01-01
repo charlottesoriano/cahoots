@@ -34,13 +34,13 @@ def broadcast_change(background_tasks: BackgroundTasks, event_id: uuid.UUID, act
 async def notify_change(session: AsyncSession, item: ItineraryItem, actor_id: str, text: str):
     await queue_notifications(session, item.event_id, actor_id, "itinerary_change", text, item.id)
 
-# get itineraries for the event (for organizer or guest)
-@router.get("/{event_id}", response_model=list[ItineraryRead])
+@router.get("/{event_id}", response_model=list[ItineraryRead], summary="List the itinerary")
 async def get_itineraries_for_event(
     event_id: uuid.UUID,
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Sorted by `day_index`, then `sort_order`."""
     itineraries = await session.execute(
         select(ItineraryItem).where(ItineraryItem.event_id == event_id)
     )
@@ -49,8 +49,7 @@ async def get_itineraries_for_event(
     return itineraries
 
 
-# create
-@router.post("/{event_id}/create", response_model=ItineraryRead)
+@router.post("/{event_id}/create", response_model=ItineraryRead, summary="Add an item")
 async def create_itinerary(
     event_id: uuid.UUID,
     payload: ItineraryCreate,
@@ -58,6 +57,7 @@ async def create_itinerary(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Anyone in the event can do this. The others get a notification."""
     itinerary = ItineraryItem(**payload.model_dump(), created_by=member.user_id, event_id=event_id)
     
     try:
@@ -75,9 +75,7 @@ async def create_itinerary(
     broadcast_change(background_tasks, event_id, "created", [result])
     return result
 
-# bulk reorder (can be updated by organizer and guest)
-# accepts ordered list of IDs
-@router.patch("/{event_id}/reorder", response_model=list[ItineraryRead])
+@router.patch("/{event_id}/reorder", response_model=list[ItineraryRead], summary="Reorder items")
 async def bulk_reorder_itineraries(
     event_id: uuid.UUID,
     payload: list[ItineraryUpdateOrder],
@@ -85,6 +83,11 @@ async def bulk_reorder_itineraries(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Send the items that moved, each with its new `sort_order`. If one of them isn't in this event,
+    nothing is changed.
+
+    Nobody is notified, because dragging a few items would flood everyone.
+    """
     ids = [item.itinerary_id for item in payload]
     result = await session.execute(
         select(ItineraryItem).where(ItineraryItem.id.in_(ids))
@@ -110,8 +113,7 @@ async def bulk_reorder_itineraries(
     return result
 
 
-# update (can be updated by organizer or guest)
-@router.patch("/{event_id}/{itinerary_id}", response_model=ItineraryRead)
+@router.patch("/{event_id}/{itinerary_id}", response_model=ItineraryRead, summary="Edit an item")
 async def update_itinerary(
     event_id: uuid.UUID,
     itinerary_id: uuid.UUID,
@@ -120,6 +122,7 @@ async def update_itinerary(
     member: EventMember = Depends(get_event_member),
     session: AsyncSession = Depends(get_session),
 ):
+    """Anyone in the event can do this. Send only what changes. The others get a notification."""
     itinerary = await session.get(ItineraryItem, itinerary_id)
     if itinerary is None or itinerary.event_id != event_id:
         raise HTTPException(status_code=404, detail="Itinerary not found")
@@ -136,8 +139,7 @@ async def update_itinerary(
     return result
 
 
-# delete (can be deleted by organizer)
-@router.delete("/{event_id}/{itinerary_id}", response_model=ItineraryRead)
+@router.delete("/{event_id}/{itinerary_id}", response_model=ItineraryRead, summary="Delete an item")
 async def delete_itinerary(
     event_id: uuid.UUID,
     itinerary_id: uuid.UUID,
@@ -145,6 +147,7 @@ async def delete_itinerary(
     member: EventMember = Depends(require_organizer),
     session: AsyncSession = Depends(get_session),
 ):
+    """Organizers only. Returns the deleted item."""
     itinerary = await session.get(ItineraryItem, itinerary_id)
     if itinerary is None or itinerary.event_id != event_id:
         raise HTTPException(status_code=404, detail="Itinerary not found")

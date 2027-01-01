@@ -11,6 +11,10 @@ Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class PollCreate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"question": "Which weekend?", "options": ["June 5", "June 12"]},
+    ]}}
+
     question: Text
     options: list[Text] = Field(min_length=2, max_length=20)
     # voting stops at this time. AwareDatetime = a timezone is required, so there
@@ -33,6 +37,10 @@ class PollCreate(BaseModel):
 
 
 class VoteCreate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"option_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"},
+    ]}}
+
     option_id: uuid.UUID
 
 

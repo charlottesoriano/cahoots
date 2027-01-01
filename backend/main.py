@@ -5,6 +5,7 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from routers import auth, events, expenses, invites, itinerary, polls, webhooks, websockets
 from core.config import settings
+from core.docs import DESCRIPTION, TAGS
 from core.errors import register_error_handlers
 from schemas.errors import ErrorResponse
 from database.database import get_session
@@ -30,7 +31,8 @@ async def lifespan(app: FastAPI):
 # FastAPI app
 app = FastAPI(
     title="Cahoots API",
-    description="API for the Cahoots project",
+    description=DESCRIPTION,
+    openapi_tags=TAGS,
     version="0.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -59,15 +61,15 @@ app.include_router(polls.router, prefix=settings.API_PREFIX)
 app.include_router(webhooks.router, prefix=settings.API_PREFIX)
 app.include_router(websockets.router, prefix=settings.API_PREFIX)
 
-# is the process running? doesn't touch the database
-@app.get("/", tags=["health"])
+@app.get("/", tags=["health"], summary="Is the API running?")
 def root():
+    """Doesn't touch the database."""
     return {"status": "ok"}
 
-# can the API do its job? hosts call this to decide if a deploy worked. it only says
-# yes or no: the reason goes to the server log, because anyone can open this page
-@app.get("/health", tags=["health"])
+# it only says yes or no: the reason goes to the server log, because anyone can open this
+@app.get("/health", tags=["health"], summary="Can the API reach the database?", responses={503: {"model": ErrorResponse}})
 async def health(session: AsyncSession = Depends(get_session)):
+    """Hosts can call this to check that a deploy worked."""
     try:
         async with asyncio.timeout(5):
             await session.exec(select(1))

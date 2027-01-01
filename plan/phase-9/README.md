@@ -8,8 +8,8 @@ Goal: make the API presentable and safe. Do this continuously, not just at the e
 - [x] Consistent error responses (custom exception handlers) — see [`errors.md`](./errors.md)
 - [ ] Row Level Security policies in Supabase as a defense-in-depth layer
 - [x] Pytest suite: at least auth, event CRUD, and settlement logic covered — see [`testing.md`](./testing.md)
-- [ ] OpenAPI docs cleaned up (`/docs` presentable — descriptions/examples)
-- [ ] README: architecture diagram, setup steps, `.env.example`
+- [x] OpenAPI docs cleaned up (`/docs` presentable — descriptions/examples)
+- [x] README: architecture diagram, setup steps, `.env.example`
 
 ## RLS notes
 

@@ -8,6 +8,10 @@ from schemas.validators import reject_null
 # Request body for POST /events. Only the fields a client should be able to
 # set — id/created_by/created_at are server-assigned.
 class EventCreate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"title": "Bali trip", "location": "Ubud", "start_date": "2027-06-01", "end_date": "2027-06-07"},
+    ]}}
+
     title: str
     description: str | None = None
     location: str | None = None
@@ -16,6 +20,10 @@ class EventCreate(BaseModel):
     cover_image_url: str | None = None
 
 class EventUpdate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"location": "Canggu"},
+    ]}}
+
     title: str | None = None
     description: str | None = None
     location: str | None = None

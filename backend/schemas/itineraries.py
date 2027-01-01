@@ -5,6 +5,10 @@ from pydantic import BaseModel, field_validator
 from schemas.validators import reject_null
 
 class ItineraryCreate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"title": "Sunrise hike", "location": "Mount Batur", "day_index": 0, "sort_order": 0, "start_time": "2027-06-01T04:00:00+08:00"},
+    ]}}
+
     title: str
     description: str | None = None
     location: str | None = None
@@ -16,6 +20,10 @@ class ItineraryCreate(BaseModel):
     end_time: datetime | None = None
 
 class ItineraryUpdate(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"title": "Sunset hike"},
+    ]}}
+
     title: str | None = None
     description: str | None = None
     location: str | None = None
@@ -49,6 +57,10 @@ class ItineraryRead(BaseModel):
         from_attributes = True
 
 class ItineraryUpdateOrder(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"itinerary_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "sort_order": 2},
+    ]}}
+
     itinerary_id: uuid.UUID
     sort_order: int
 

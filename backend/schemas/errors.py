@@ -13,4 +13,10 @@ class ErrorDetail(BaseModel):
 
 
 class ErrorResponse(BaseModel):
+    model_config = {"json_schema_extra": {"examples": [
+        {"error": {"code": "validation_error", "message": "The request is not valid", "fields": [
+            {"field": "title", "message": "Field required"},
+        ]}},
+    ]}}
+
     error: ErrorDetail
