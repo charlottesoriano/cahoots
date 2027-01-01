@@ -321,7 +321,7 @@ users ──< event_members >── events ──< event_invites
 
 ## Notes for implementation
 
-- Every child table scoped to an `event_id` should have a Row Level Security policy in Supabase: user must have a row in `event_members` for that `event_id` to read/write.
+- Every table has Row Level Security on, without policies: see [`../phase-9/row-level-security.md`](../phase-9/row-level-security.md).
 - Build tables in the same order as the backend phases (users → events/members → itinerary → expenses → polls) so each phase only needs the tables that already exist.
 - If using Prisma, this maps almost 1:1 into `schema.prisma` models — happy to convert this into actual Prisma syntax if that's the ORM you land on.
 

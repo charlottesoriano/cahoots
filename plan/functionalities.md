@@ -27,7 +27,7 @@
 
 ## Non-functional goals (for portfolio credibility)
 - [x] Input validation & error handling on every endpoint (Pydantic)
-- [ ] Row-level security so users can only access events they're members of
+- [x] Row-level security so users can only access events they're members of
 - [ ] Basic test coverage (backend unit tests, at least one frontend integration test)
 - [x] CI pipeline that runs tests on push
 - [x] README with architecture diagram + setup instructions
