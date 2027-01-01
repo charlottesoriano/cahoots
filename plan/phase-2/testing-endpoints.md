@@ -128,7 +128,7 @@ Expect `201` with the created event, including a generated `id` and
 
 Also check the negative cases:
 
-- Missing `title` → `422` (Pydantic validation error).
+- Missing `title`, `start_date` or `end_date` → `422` (Pydantic validation error).
 - No/garbage token → `401`, same as the auth probes above.
 
 ### `GET /api/v1/events/`
@@ -165,5 +165,5 @@ in Swagger is quicker than re-exporting `$TOKEN` in the terminal each time.
 | `401 Missing bearer token` | Forgot the `Authorization: Bearer ...` header |
 | `401 Invalid or expired token` | Token expired (grab a fresh one — they're short-lived) or `CLERK_JWKS_URL`/`CLERK_ISSUER` in `.env` don't match the instance that issued the token |
 | `401 User not found` | Token is valid but that Clerk user was never synced to the `users` table — check the Clerk webhook ([`clerk-webhook-user-sync.md`](../phase-1/clerk-webhook-user-sync.md)) actually fired |
-| `422` on create | Request body missing `title` or has a bad date format (`YYYY-MM-DD`) |
+| `422` on create | Request body missing `title` or a date, or has a bad date format (`YYYY-MM-DD`) |
 | Empty list from `GET /events/` | You're authenticated as a user who isn't a member of any event — create one first |

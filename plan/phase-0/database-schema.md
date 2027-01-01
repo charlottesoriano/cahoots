@@ -61,8 +61,8 @@ Check off each table as you create it (build order matches the backend phases).
 | title           | text                |                       |
 | description     | text, nullable      |                       |
 | location        | text, nullable      |                       |
-| start_date      | date, nullable      |                       |
-| end_date        | date, nullable      |                       |
+| start_date      | date, nullable      | required by the API   |
+| end_date        | date, nullable      | required by the API   |
 | cover_image_url | text, nullable      | Supabase Storage path |
 | created_by      | uuid, FK → users.id |                       |
 | created_at      | timestamptz         | default now()         |

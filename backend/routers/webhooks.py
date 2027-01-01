@@ -17,8 +17,11 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 webhook = Webhook(settings.CLERK_WEBHOOK_SIGNING_SECRET)
 
 
-@router.post("/clerk")
+@router.post("/clerk", summary="Clerk: user signed up")
 async def clerk_webhook(request: Request, session: AsyncSession = Depends(get_session)):
+    """Clerk calls this when someone signs up, and the user is saved here. Requests without a valid
+    signature are rejected.
+    """
     # Signature verification needs the exact raw bytes Clerk signed — not a
     # re-serialized Pydantic model, which could differ byte-for-byte and fail
     # verification even for a genuine request.

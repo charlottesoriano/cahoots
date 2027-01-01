@@ -84,7 +84,7 @@ def event(api, sql):
             "INSERT INTO users (id, email, display_name, push_token) VALUES (%s, %s, %s, %s)",
             user_id, f"{user_id}@example.com", user_id.title(), f"ExponentPushToken[{user_id}]",
         )
-    event_id = api("ana", "POST", "/events/create", {"title": "Bali"}, 201)["id"]
+    event_id = api("ana", "POST", "/events/create", {"title": "Bali", "start_date": "2027-06-01", "end_date": "2027-06-07"}, 201)["id"]
     for user_id in ("ben", "cy"):
         sql(
             "INSERT INTO event_members (id, event_id, user_id, role) VALUES (%s, %s, %s, 'guest')",

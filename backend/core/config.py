@@ -20,7 +20,6 @@ class Settings(BaseSettings):
     CLERK_ISSUER: str = ""
     CLERK_WEBHOOK_SIGNING_SECRET: str = ""
     EXPO_ACCESS_TOKEN: str = ""
-    REDIS_URL: str = ""
     # true: the API also sends notifications. false: run `python -m worker` separately
     RUN_WORKER_IN_API: bool = True
 
@@ -35,6 +34,8 @@ class Settings(BaseSettings):
         env_file = ".env"
         env_file_encoding = "utf-8"
         case_sensitive = True
+        # an unknown line in .env is skipped, instead of stopping the app from starting
+        extra = "ignore"
 
 
 settings = Settings()

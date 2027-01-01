@@ -28,7 +28,7 @@ def test_unknown_token(api, event):
 
 
 def test_token_only_works_for_its_own_event(api, event, accept_path):
-    other = api("ana", "POST", "/events/create", {"title": "Other"}, 201)["id"]
+    other = api("ana", "POST", "/events/create", {"title": "Other", "start_date": "2027-06-01", "end_date": "2027-06-07"}, 201)["id"]
     api("dan", "POST", accept_path.replace(event, other), status=404)
 
 
