@@ -1,7 +1,9 @@
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
+
+from schemas.validators import reject_null
 
 # Request body for POST /events. Only the fields a client should be able to
 # set — id/created_by/created_at are server-assigned.
@@ -20,6 +22,9 @@ class EventUpdate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     cover_image_url: str | None = None
+
+    # the other fields are optional on an event, so null is fine there: it clears them
+    _not_null = field_validator("title")(reject_null)
 
 # Response body — built from the Event ORM object via from_attributes.
 class EventRead(BaseModel):
