@@ -1,4 +1,5 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -70,6 +71,33 @@ def test_signup_webhook_creates_the_user_once(client, api, sql):
     assert clerk(client) == 200  # Clerk may send the same event again
     assert sql("SELECT id, email, display_name FROM users") == [("eve", "eve@example.com", "Eve Lee")]
     assert api("eve", "GET", "/auth/me")["id"] == "eve"
+
+
+
+def test_signing_up_again_with_the_same_email(client, api, event, sql):
+    """ben deleted his account in Clerk, and signs up again with the same email."""
+    expense = api("ben", "POST", f"/expenses/{event}/create", {"amount": "9", "description": "Taxi"}, 201)
+    addresses = [{"id": "2", "email_address": "ben@example.com"}]
+    assert clerk(client, id="ben2", email_addresses=addresses) == 200
+
+    assert api("ben2", "GET", "/auth/me")["email"] == "ben@example.com"
+    assert api("ben2", "GET", "/events/all") == []  # a fresh account
+    api("ben2", "GET", f"/events/{event}", status=403)
+
+    # nothing changes for the others, and the old signup arriving again doesn't undo it
+    assert clerk(client, id="ben", email_addresses=addresses) == 200
+    assert api("ana", "GET", f"/expenses/{event}") == [expense]
+    assert sql("SELECT email FROM users WHERE id IN ('ben', 'ben2') ORDER BY id") == [
+        ("ben@replaced.invalid",), ("ben@example.com",),
+    ]
+
+
+def test_the_same_signup_delivered_many_times_at_once(client, api, event, sql):
+    addresses = [{"id": "2", "email_address": "ben@example.com"}]
+    with ThreadPoolExecutor(8) as pool:
+        results = list(pool.map(lambda _: clerk(client, id="ben2", email_addresses=addresses), range(16)))
+    assert set(results) == {200}
+    assert sql("SELECT count(*) FROM users WHERE email = 'ben@example.com'") == [(1,)]
 
 
 def test_push_token_moves_to_whoever_logged_in_last(api, event, sql):
