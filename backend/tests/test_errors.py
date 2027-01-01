@@ -108,3 +108,9 @@ def test_docs_show_the_real_error_format(client):
     spec = client.get("/openapi.json").json()
     schema = spec["paths"]["/api/v1/events/create"]["post"]["responses"]["422"]["content"]["application/json"]["schema"]
     assert schema["$ref"].endswith("/ErrorResponse")
+
+
+def test_health_without_a_database_does_not_say_why(organizer):
+    response = organizer.get("/health")
+    error(response, 503, "unavailable")
+    assert "secret" not in response.text
