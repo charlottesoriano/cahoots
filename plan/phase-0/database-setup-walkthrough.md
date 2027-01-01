@@ -217,6 +217,10 @@ Verify in Supabase -> Table Editor: your tables plus an `alembic_version` table.
 
 ## The "UNRESTRICTED" badge in the Supabase Table Editor
 
+> **Done in Phase 9:** RLS is on for every table, see
+> [`../phase-9/row-level-security.md`](../phase-9/row-level-security.md). The rest of this
+> section describes how it was before.
+
 Every table shows `UNRESTRICTED` = **Row Level Security is off**.
 
 Deferring RLS to Phase 9 is the plan, but it is not harmless: Supabase exposes
